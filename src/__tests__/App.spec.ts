@@ -177,6 +177,24 @@ describe('App', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['en', 'Buy the Salem 1692 board game'],
+    ['es', 'Comprar el juego de mesa Salem 1692'],
+    ['de', 'Salem 1692 als Brettspiel kaufen']
+  ] as const)('links to the physical game only in the empty lobby (%s)', async (locale, label) => {
+    setLocale(locale)
+    const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+    const selector = 'a[href="https://www.facadegames.com/products/salem-1692/"]'
+    const link = wrapper.get(selector)
+    expect(link.text()).toBe(label)
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.attributes('rel')).toBe('noopener noreferrer')
+
+    await registerPlayer(wrapper, 'Ana', 0)
+    expect(wrapper.find(selector).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('mounts the GameMasterView and runs end-to-end Crier flow from lobby through day and night', async () => {
     vi.useFakeTimers()
     const pinia = createPinia()

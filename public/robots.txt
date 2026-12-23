@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://salem-1692-game-master.online/sitemap.xml

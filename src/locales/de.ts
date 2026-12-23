@@ -75,6 +75,7 @@ export const de: LocaleMessages = {
     remove: 'Entfernen',
     removePlayerAria: (name) => `${name} entfernen`,
     emptyPlayers: 'Noch keine Spieler angemeldet.',
+    buyGame: 'Salem 1692 als Brettspiel kaufen',
     welcomeTitle: 'Begrüßung',
     welcomeHint: 'Nur beim nächsten Spiel.',
     welcomeToggleLabel: 'Begrüßung abspielen',

@@ -75,6 +75,7 @@ export const en: LocaleMessages = {
     remove: 'Remove',
     removePlayerAria: (name) => `Remove ${name}`,
     emptyPlayers: 'No players registered yet.',
+    buyGame: 'Buy the Salem 1692 board game',
     welcomeTitle: 'Welcome message',
     welcomeHint: 'Next game only.',
     welcomeToggleLabel: 'Play welcome message',
