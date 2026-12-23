@@ -75,6 +75,7 @@ export const es: LocaleMessages = {
     remove: 'Quitar',
     removePlayerAria: (name) => `Quitar a ${name}`,
     emptyPlayers: 'Aún no hay jugadores registrados.',
+    buyGame: 'Comprar el juego de mesa Salem 1692',
     welcomeTitle: 'Mensaje de bienvenida',
     welcomeHint: 'Solo en la próxima partida.',
     welcomeToggleLabel: 'Reproducir mensaje de bienvenida',

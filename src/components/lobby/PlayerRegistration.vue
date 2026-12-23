@@ -8,6 +8,7 @@ import SalInput from '@/components/sal-ui/SalInput.vue'
 import SalToggleButton from '@/components/sal-ui/SalToggleButton.vue'
 import VillagerSprite from '@/components/village/VillagerSprite.vue'
 import { useLocale } from '@/composables/game/useLocale'
+import { GAME_PURCHASE_URL } from '@/constants/game'
 import { SALEM_CHARACTERS } from '@/data/characters'
 import { MAX_PLAYERS, MIN_PLAYERS, useGameStore } from '@/stores/gameStore'
 import type { CharacterId, GameErrorKey, SalemCharacter } from '@/types/game'
@@ -282,6 +283,13 @@ function handleStartGame(): void {
         v-else
         class="player-registration__empty">
         {{ messages.lobby.emptyPlayers }}
+        <a
+          class="player-registration__buy-game"
+          :href="GAME_PURCHASE_URL"
+          target="_blank"
+          rel="noopener noreferrer">
+          {{ messages.lobby.buyGame }}
+        </a>
       </p>
 
       <template #footer>
@@ -565,5 +573,16 @@ function handleStartGame(): void {
   font-size: var(--sal-font-size-xs);
   color: var(--sal-text-muted);
   text-align: center;
+}
+
+.player-registration__buy-game {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  max-width: 100%;
+  min-height: var(--sal-control-md);
+  color: var(--sal-accent-primary-hover);
+  text-decoration: underline;
 }
 </style>

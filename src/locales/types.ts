@@ -82,6 +82,7 @@ export interface LocaleMessages {
     remove: string
     removePlayerAria: (name: string) => string
     emptyPlayers: string
+    buyGame: string
     welcomeTitle: string
     welcomeHint: string
     welcomeToggleLabel: string
