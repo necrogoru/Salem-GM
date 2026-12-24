@@ -43,6 +43,14 @@ export interface LocaleMessages {
     soundToggleLabel: string
     openGuide: string
   }
+  support: {
+    title: string
+    openKofi: string
+    widgetTitle: string
+    loading: string
+    loadError: string
+    retry: string
+  }
   phases: {
     lobby: string
     gathering: string

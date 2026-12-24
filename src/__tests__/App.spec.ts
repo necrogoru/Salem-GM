@@ -1008,6 +1008,7 @@ describe('App', () => {
     expect(document.documentElement.lang).toBe('de')
     expect(document.title).toBe('Salem 1692 · Spielleiter')
     expect(wrapper.get('[role="dialog"]').text()).toContain('Einstellungen')
+    expect(wrapper.get('[data-testid="kofi-support-button"]').text()).toBe('Ko-fi unterstützen')
     expect(wrapper.text()).toContain('Spieler anmelden')
     expect((wrapper.get('input').element as HTMLInputElement).value).toBe('DraftPlayer')
     expect(wrapper.get('[role="alert"]').text()).toBe('Wähle einen Salem-Charakter.')
@@ -1021,8 +1022,10 @@ describe('App', () => {
     expect(wrapper.text()).toContain('1 Spieler')
     await wrapper.get('[data-testid="locale-option-en"]').trigger('click')
     expect(wrapper.text()).toContain('1 player')
+    expect(wrapper.get('[data-testid="kofi-support-button"]').text()).toBe('Support on Ko-fi')
     await wrapper.get('[data-testid="locale-option-es"]').trigger('click')
     expect(wrapper.text()).toContain('1 jugador')
+    expect(wrapper.get('[data-testid="kofi-support-button"]').text()).toBe('Apoyar en Ko-fi')
     wrapper.unmount()
   })
 
@@ -1094,6 +1097,43 @@ describe('App', () => {
     expect(dialogs[0]?.text()).toContain('Salem 1692 Guide')
     expect(wrapper.find('[data-testid="mute-toggle"]').exists()).toBe(false)
     expect(dialogs[0]?.element.contains(document.activeElement)).toBe(true)
+
+    await wrapper.get('[aria-label="Close"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(gear.element)
+
+    wrapper.unmount()
+  })
+
+  it('opens the Support dialog from Settings without stacking dialogs and restores focus to the gear', async () => {
+    setLocale('en')
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia] } })
+
+    const gear = wrapper.get<HTMLButtonElement>('[data-testid="settings-button"]')
+    gear.element.focus()
+    await gear.trigger('click')
+    await flushPromises()
+
+    const supportButton = wrapper.get('[data-testid="kofi-support-button"]')
+    expect(supportButton.text()).toBe('Support on Ko-fi')
+    await supportButton.trigger('click')
+    await flushPromises()
+
+    const dialogs = wrapper.findAll('[role="dialog"]')
+    expect(dialogs).toHaveLength(1)
+    expect(dialogs[0]?.text()).toContain('Support this app')
+    const frame = wrapper.get('[data-testid="kofi-widget"]')
+    expect(frame.attributes('src')).toBe(
+      'https://ko-fi.com/necrogoru/?hidefeed=true&widget=true&embed=true'
+    )
+    expect(wrapper.find('[data-testid="mute-toggle"]').exists()).toBe(false)
+    expect(dialogs[0]?.element.contains(document.activeElement)).toBe(true)
+
+    await frame.trigger('load')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
 
     await wrapper.get('[aria-label="Close"]').trigger('click')
     await flushPromises()
