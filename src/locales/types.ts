@@ -44,12 +44,8 @@ export interface LocaleMessages {
     openGuide: string
   }
   support: {
-    title: string
     openKofi: string
-    widgetTitle: string
-    loading: string
     loadError: string
-    retry: string
   }
   phases: {
     lobby: string

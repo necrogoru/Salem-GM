@@ -3,6 +3,7 @@ import { useId } from 'vue'
 import SalButton from '@/components/sal-ui/SalButton.vue'
 import SalModal from '@/components/sal-ui/SalModal.vue'
 import SalToggleButton from '@/components/sal-ui/SalToggleButton.vue'
+import { useKofiWidget } from '@/composables/game/useKofiWidget'
 import { useLocale } from '@/composables/game/useLocale'
 import { LOCALE_OPTIONS } from '@/locales'
 
@@ -11,11 +12,15 @@ const audioEnabled = defineModel<boolean>('audioEnabled', { required: true })
 
 const emit = defineEmits<{
   'open-guide': []
-  'open-support': []
 }>()
 
 const { locale, messages, setLocale } = useLocale()
+const { isOpening, hasError, openKofiWidget } = useKofiWidget()
 const languageHeadingId = useId()
+
+async function handleOpenSupport(): Promise<void> {
+  if (await openKofiWidget()) open.value = false
+}
 </script>
 
 <template>
@@ -119,8 +124,10 @@ const languageHeadingId = useId()
           variant="secondary"
           size="md"
           block
+          :disabled="isOpening"
+          :aria-busy="isOpening"
           data-testid="kofi-support-button"
-          @click="emit('open-support')">
+          @click="handleOpenSupport">
           <svg
             width="16"
             height="16"
@@ -156,6 +163,13 @@ const languageHeadingId = useId()
 
           <span>{{ messages.support.openKofi }}</span>
         </SalButton>
+
+        <p
+          v-if="hasError"
+          class="game-settings__support-error"
+          role="alert">
+          {{ messages.support.loadError }}
+        </p>
       </div>
     </template>
   </SalModal>
@@ -208,5 +222,13 @@ const languageHeadingId = useId()
   flex-direction: column;
   gap: var(--sal-space-2);
   width: 100%;
+}
+
+.game-settings__support-error {
+  margin: 0;
+  font-family: var(--sal-font-mono);
+  font-size: var(--sal-font-size-xs);
+  color: var(--sal-danger-text);
+  text-align: left;
 }
 </style>

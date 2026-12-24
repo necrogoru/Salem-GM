@@ -3,7 +3,6 @@ import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
 import PlayerRegistration from '@/components/lobby/PlayerRegistration.vue'
 import GameRulesModal from '@/components/lobby/GameRulesModal.vue'
 import GameSettingsDialog from '@/components/lobby/GameSettingsDialog.vue'
-import GameSupportDialog from '@/components/lobby/GameSupportDialog.vue'
 import DawnSetupModal from '@/components/night/DawnSetupModal.vue'
 import NightFlowModal from '@/components/night/NightFlowModal.vue'
 import RevealModal from '@/components/night/RevealModal.vue'
@@ -58,7 +57,6 @@ const wakeLockSupported = isWakeLockSupported()
 
 const isSettingsOpen = ref(false)
 const isRulesOpen = ref(false)
-const isSupportOpen = ref(false)
 const isStartTransitionOpen = ref(false)
 const isRestartOpen = ref(false)
 const isRestartReview = ref(false)
@@ -164,12 +162,6 @@ async function openRulesFromSettings(): Promise<void> {
   isSettingsOpen.value = false
   await nextTick()
   isRulesOpen.value = true
-}
-
-async function openSupportFromSettings(): Promise<void> {
-  isSettingsOpen.value = false
-  await nextTick()
-  isSupportOpen.value = true
 }
 
 function handleStartDawn(): void {
@@ -566,10 +558,7 @@ onScopeDispose(() => {
     <GameSettingsDialog
       v-model:open="isSettingsOpen"
       v-model:audio-enabled="audioEnabled"
-      @open-guide="openRulesFromSettings"
-      @open-support="openSupportFromSettings" />
-
-    <GameSupportDialog v-model:open="isSupportOpen" />
+      @open-guide="openRulesFromSettings" />
 
     <GameRulesModal v-model:open="isRulesOpen" />
   </section>

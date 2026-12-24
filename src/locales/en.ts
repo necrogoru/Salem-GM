@@ -37,12 +37,8 @@ export const en: LocaleMessages = {
     openGuide: 'Game guide'
   },
   support: {
-    title: 'Support this app',
     openKofi: 'Support on Ko-fi',
-    widgetTitle: 'Ko-fi tip widget',
-    loading: 'Loading Ko-fi…',
-    loadError: 'Could not load the Ko-fi widget.',
-    retry: 'Try again'
+    loadError: 'Could not open the Ko-fi widget. Check your connection and try again.'
   },
   phases: {
     lobby: 'Lobby',

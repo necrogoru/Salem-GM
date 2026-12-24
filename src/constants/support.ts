@@ -1,1 +1,3 @@
-export const KOFI_WIDGET_URL = 'https://ko-fi.com/necrogoru/?hidefeed=true&widget=true&embed=true'
+export const KOFI_PAGE_ID = 'necrogoru'
+export const KOFI_OVERLAY_SCRIPT_URL =
+  'https://storage.ko-fi.com/cdn/scripts/overlay-widget.js'
