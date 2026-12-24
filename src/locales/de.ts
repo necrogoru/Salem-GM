@@ -37,12 +37,8 @@ export const de: LocaleMessages = {
     openGuide: 'Spielanleitung'
   },
   support: {
-    title: 'Diese App unterstützen',
     openKofi: 'Ko-fi unterstützen',
-    widgetTitle: 'Ko-fi-Trinkgeld-Widget',
-    loading: 'Ko-fi wird geladen…',
-    loadError: 'Das Ko-fi-Widget konnte nicht geladen werden.',
-    retry: 'Erneut versuchen'
+    loadError: 'Das Ko-fi-Widget konnte nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.'
   },
   phases: {
     lobby: 'Lobby',

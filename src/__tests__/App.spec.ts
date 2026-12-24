@@ -26,6 +26,10 @@ const wakeLockMocks = vi.hoisted(() => ({
   releaseWakeLock: vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
 }))
 
+const kofiWidgetMocks = vi.hoisted(() => ({
+  openKofiTipWidget: vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+}))
+
 vi.mock('@/services/audioService', () => ({
   playCue: audioMocks.playCue,
   stopNarration: audioMocks.stopNarration,
@@ -41,6 +45,10 @@ vi.mock('@/services/wakeLockService', () => ({
   isWakeLockActive: wakeLockMocks.isWakeLockActive,
   requestWakeLock: wakeLockMocks.requestWakeLock,
   releaseWakeLock: wakeLockMocks.releaseWakeLock
+}))
+
+vi.mock('@/services/kofiWidgetService', () => ({
+  openKofiTipWidget: kofiWidgetMocks.openKofiTipWidget
 }))
 
 async function registerPlayer(
@@ -1106,7 +1114,8 @@ describe('App', () => {
     wrapper.unmount()
   })
 
-  it('opens the Support dialog from Settings without stacking dialogs and restores focus to the gear', async () => {
+  it('opens the Ko-fi tip widget from Settings, closes Settings and restores focus to the gear', async () => {
+    kofiWidgetMocks.openKofiTipWidget.mockClear()
     setLocale('en')
     const pinia = createPinia()
     setActivePinia(pinia)
@@ -1118,26 +1127,14 @@ describe('App', () => {
     await flushPromises()
 
     const supportButton = wrapper.get('[data-testid="kofi-support-button"]')
+    expect(supportButton.element.tagName).toBe('BUTTON')
     expect(supportButton.text()).toBe('Support on Ko-fi')
     await supportButton.trigger('click')
     await flushPromises()
 
-    const dialogs = wrapper.findAll('[role="dialog"]')
-    expect(dialogs).toHaveLength(1)
-    expect(dialogs[0]?.text()).toContain('Support this app')
-    const frame = wrapper.get('[data-testid="kofi-widget"]')
-    expect(frame.attributes('src')).toBe(
-      'https://ko-fi.com/necrogoru/?hidefeed=true&widget=true&embed=true'
-    )
-    expect(wrapper.find('[data-testid="mute-toggle"]').exists()).toBe(false)
-    expect(dialogs[0]?.element.contains(document.activeElement)).toBe(true)
-
-    await frame.trigger('load')
-    expect(wrapper.find('[role="status"]').exists()).toBe(false)
-
-    await wrapper.get('[aria-label="Close"]').trigger('click')
-    await flushPromises()
+    expect(kofiWidgetMocks.openKofiTipWidget).toHaveBeenCalledTimes(1)
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="mute-toggle"]').exists()).toBe(false)
     expect(document.activeElement).toBe(gear.element)
 
     wrapper.unmount()
