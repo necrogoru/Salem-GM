@@ -4,6 +4,9 @@ import { MAX_PLAYERS, MIN_PLAYERS } from '@/stores/gameStore'
 export const de: LocaleMessages = {
   app: {
     title: 'Salem 1692',
+    name: 'Salem 1692 Spielleiter',
+    description:
+      'Salem 1692 Spielleiter ist ein Begleiter für das Brettspiel für 4–12 Spieler mit geführter Erzählung auf Englisch, Spanisch und Deutsch.',
     documentTitle: 'Salem 1692 · Spielleiter'
   },
   common: {

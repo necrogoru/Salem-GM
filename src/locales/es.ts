@@ -4,7 +4,10 @@ import { MAX_PLAYERS, MIN_PLAYERS } from '@/stores/gameStore'
 export const es: LocaleMessages = {
   app: {
     title: 'Salem 1692',
-    documentTitle: 'Salem 1692 · Game Master'
+    name: 'Salem 1692 Narrador',
+    description:
+      'Salem 1692 Narrador es un acompañante para el juego de mesa de 4 a 12 jugadores con narración guiada en inglés, español y alemán.',
+    documentTitle: 'Salem 1692 · Narrador'
   },
   common: {
     close: 'Cerrar',

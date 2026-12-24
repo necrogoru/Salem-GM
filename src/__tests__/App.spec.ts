@@ -5,6 +5,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import App from '@/App.vue'
 import { initLocale, setLocale } from '@/composables/game/useLocale'
+import { SITE_URL } from '@/locales'
 import { SALEM_CHARACTERS } from '@/data/characters'
 import { STORAGE_KEY, useGameStore } from '@/stores/gameStore'
 
@@ -144,6 +145,7 @@ const ENDINGS = [
 
 describe('App', () => {
   beforeEach(() => {
+    window.history.replaceState(null, '', '/')
     localStorage.clear()
     setLocale('es')
     const pinia = createPinia()
@@ -159,6 +161,7 @@ describe('App', () => {
   })
 
   afterEach(() => {
+    window.history.replaceState(null, '', '/')
     vi.useRealTimers()
     vi.restoreAllMocks()
   })
@@ -923,8 +926,12 @@ describe('App', () => {
     setLocale('de')
     await nextTick()
 
+    expect(window.location.pathname).toBe('/de/')
     expect(document.documentElement.lang).toBe('de')
     expect(document.title).toBe('Salem 1692 · Spielleiter')
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      `${SITE_URL}/de/`
+    )
     expect(wrapper.text()).toContain('Spieler anmelden')
     expect(wrapper.get('[data-testid="welcome-toggle"]').text()).toBe('JA')
     expect((wrapper.get('input').element as HTMLInputElement).value).toBe('DraftName')
@@ -947,6 +954,12 @@ describe('App', () => {
     // Switch live to Spanish while modal is open
     setLocale('es')
     await nextTick()
+    expect(window.location.pathname).toBe('/es/')
+    expect(document.documentElement.lang).toBe('es')
+    expect(document.title).toBe('Salem 1692 · Narrador')
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      `${SITE_URL}/es/`
+    )
     expect(wrapper.get('[role="dialog"]').text()).toContain('Guía de Salem 1692')
     expect(wrapper.find('button[aria-label="Cerrar"]').exists()).toBe(true)
     wrapper.unmount()
@@ -1016,8 +1029,10 @@ describe('App', () => {
   it('persists explicit selection of the already active browser-inferred locale', async () => {
     const languagesSpy = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['de-DE'])
     localStorage.clear()
+    window.history.replaceState(null, '', '/')
     initLocale()
     expect(localStorage.getItem('salem-gm:locale')).toBeNull()
+    expect(window.location.pathname).toBe('/de/')
 
     const pinia = createPinia()
     setActivePinia(pinia)
