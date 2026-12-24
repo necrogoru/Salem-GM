@@ -36,6 +36,14 @@ export const es: LocaleMessages = {
     soundToggleLabel: 'Activar o silenciar audio',
     openGuide: 'Guía del juego'
   },
+  support: {
+    title: 'Apoyar esta aplicación',
+    openKofi: 'Apoyar en Ko-fi',
+    widgetTitle: 'Widget de propinas de Ko-fi',
+    loading: 'Cargando Ko-fi…',
+    loadError: 'No se pudo cargar el widget de Ko-fi.',
+    retry: 'Reintentar'
+  },
   phases: {
     lobby: 'Sala inicial',
     gathering: 'Preparando El Alba',

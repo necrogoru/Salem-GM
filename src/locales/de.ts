@@ -36,6 +36,14 @@ export const de: LocaleMessages = {
     soundToggleLabel: 'Ton umschalten',
     openGuide: 'Spielanleitung'
   },
+  support: {
+    title: 'Diese App unterstützen',
+    openKofi: 'Ko-fi unterstützen',
+    widgetTitle: 'Ko-fi-Trinkgeld-Widget',
+    loading: 'Ko-fi wird geladen…',
+    loadError: 'Das Ko-fi-Widget konnte nicht geladen werden.',
+    retry: 'Erneut versuchen'
+  },
   phases: {
     lobby: 'Lobby',
     gathering: 'Morgengrauen vorbereiten',

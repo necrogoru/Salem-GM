@@ -36,6 +36,14 @@ export const en: LocaleMessages = {
     soundToggleLabel: 'Toggle audio',
     openGuide: 'Game guide'
   },
+  support: {
+    title: 'Support this app',
+    openKofi: 'Support on Ko-fi',
+    widgetTitle: 'Ko-fi tip widget',
+    loading: 'Loading Ko-fi…',
+    loadError: 'Could not load the Ko-fi widget.',
+    retry: 'Try again'
+  },
   phases: {
     lobby: 'Lobby',
     gathering: 'Preparing Dawn',
