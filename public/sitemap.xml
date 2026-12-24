@@ -1,6 +1,62 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://salem-1692-game-master.online/</loc>
+    <xhtml:link
+      rel="alternate"
+      hreflang="en"
+      href="https://salem-1692-game-master.online/"/>
+    <xhtml:link
+      rel="alternate"
+      hreflang="es"
+      href="https://salem-1692-game-master.online/es/"/>
+    <xhtml:link
+      rel="alternate"
+      hreflang="de"
+      href="https://salem-1692-game-master.online/de/"/>
+    <xhtml:link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://salem-1692-game-master.online/"/>
+  </url>
+  <url>
+    <loc>https://salem-1692-game-master.online/es/</loc>
+    <xhtml:link
+      rel="alternate"
+      hreflang="en"
+      href="https://salem-1692-game-master.online/"/>
+    <xhtml:link
+      rel="alternate"
+      hreflang="es"
+      href="https://salem-1692-game-master.online/es/"/>
+    <xhtml:link
+      rel="alternate"
+      hreflang="de"
+      href="https://salem-1692-game-master.online/de/"/>
+    <xhtml:link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://salem-1692-game-master.online/"/>
+  </url>
+  <url>
+    <loc>https://salem-1692-game-master.online/de/</loc>
+    <xhtml:link
+      rel="alternate"
+      hreflang="en"
+      href="https://salem-1692-game-master.online/"/>
+    <xhtml:link
+      rel="alternate"
+      hreflang="es"
+      href="https://salem-1692-game-master.online/es/"/>
+    <xhtml:link
+      rel="alternate"
+      hreflang="de"
+      href="https://salem-1692-game-master.online/de/"/>
+    <xhtml:link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://salem-1692-game-master.online/"/>
   </url>
 </urlset>

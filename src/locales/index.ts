@@ -11,6 +11,12 @@ export const LOCALE_OPTIONS: readonly { code: SupportedLocale; label: string }[]
 ]
 export const DEFAULT_LOCALE: SupportedLocale = 'en'
 export const LOCALE_STORAGE_KEY = 'salem-gm:locale'
+export const SITE_URL = 'https://salem-1692-game-master.online'
+export const LOCALE_PATHS: Record<SupportedLocale, '/' | '/es/' | '/de/'> = {
+  en: '/',
+  es: '/es/',
+  de: '/de/'
+}
 
 export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
   en,
@@ -20,6 +26,16 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
 
 export function isSupportedLocale(value: unknown): value is SupportedLocale {
   return value === 'en' || value === 'de' || value === 'es'
+}
+
+export function pathForLocale(locale: SupportedLocale): '/' | '/es/' | '/de/' {
+  return LOCALE_PATHS[locale]
+}
+
+export function localeFromPathname(pathname: string): SupportedLocale | null {
+  if (pathname === '/es' || pathname.startsWith('/es/')) return 'es'
+  if (pathname === '/de' || pathname.startsWith('/de/')) return 'de'
+  return null
 }
 
 export function resolveBrowserLocale(languages?: readonly string[]): SupportedLocale {
@@ -60,5 +76,9 @@ export function writeStoredLocale(locale: SupportedLocale): void {
 }
 
 export function resolveInitialLocale(): SupportedLocale {
-  return readStoredLocale() ?? resolveBrowserLocale()
+  return localeFromPathname(getPathname()) ?? readStoredLocale() ?? resolveBrowserLocale()
+}
+
+function getPathname(): string {
+  return typeof location === 'undefined' ? '' : location.pathname
 }

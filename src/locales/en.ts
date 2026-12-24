@@ -4,6 +4,9 @@ import { MAX_PLAYERS, MIN_PLAYERS } from '@/stores/gameStore'
 export const en: LocaleMessages = {
   app: {
     title: 'Salem 1692',
+    name: 'Salem 1692 Game Master',
+    description:
+      'Salem 1692 Game Master is a board game companion for 4–12 players with guided narration in English, Spanish and German.',
     documentTitle: 'Salem 1692 · Game Master'
   },
   common: {

@@ -2,24 +2,28 @@ import { computed, readonly, ref } from 'vue'
 import {
   isSupportedLocale,
   MESSAGES,
+  pathForLocale,
   resolveInitialLocale,
   writeStoredLocale
 } from '@/locales'
 import type { SupportedLocale } from '@/locales/types'
+import { applyDocumentSeo } from '@/services/seoService'
 import type { GameErrorKey } from '@/types/game'
 
 const localeRef = ref<SupportedLocale>(resolveInitialLocale())
 
-function applyDocumentLocale(next: SupportedLocale): void {
-  if (typeof document === 'undefined') return
-  document.documentElement.lang = next
-  document.title = MESSAGES[next].app.documentTitle
+function replaceLocalePath(locale: SupportedLocale): void {
+  if (typeof location === 'undefined' || typeof history === 'undefined') return
+  const path = pathForLocale(locale)
+  if (location.pathname === path) return
+  history.replaceState(null, '', `${path}${location.search}${location.hash}`)
 }
 
 export function initLocale(): SupportedLocale {
   const initial = resolveInitialLocale()
   localeRef.value = initial
-  applyDocumentLocale(initial)
+  applyDocumentSeo(initial)
+  replaceLocalePath(initial)
   return initial
 }
 
@@ -27,7 +31,8 @@ export function setLocale(next: SupportedLocale): void {
   if (!isSupportedLocale(next)) return
   localeRef.value = next
   writeStoredLocale(next)
-  applyDocumentLocale(next)
+  applyDocumentSeo(next)
+  replaceLocalePath(next)
 }
 
 export function useLocale() {

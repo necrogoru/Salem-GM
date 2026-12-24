@@ -12,6 +12,8 @@ export interface CharacterLocaleDetail {
 export interface LocaleMessages {
   app: {
     title: string
+    name: string
+    description: string
     documentTitle: string
   }
   common: {

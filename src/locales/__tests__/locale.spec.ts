@@ -3,11 +3,22 @@ import { initLocale, setLocale, useLocale } from '@/composables/game/useLocale'
 import {
   LOCALE_STORAGE_KEY,
   MESSAGES,
+  localeFromPathname,
+  pathForLocale,
   readStoredLocale,
   resolveBrowserLocale,
+  resolveInitialLocale,
+  SITE_URL,
   SUPPORTED_LOCALES
 } from '@/locales'
+import type { SupportedLocale } from '@/locales/types'
 import { SALEM_CHARACTERS } from '@/data/characters'
+
+const OG_LOCALES = {
+  en: 'en_US',
+  es: 'es_ES',
+  de: 'de_DE'
+} as const
 
 function mockNavigatorLanguages(languages: readonly string[], language = 'en-US') {
   Object.defineProperty(navigator, 'languages', {
@@ -20,12 +31,91 @@ function mockNavigatorLanguages(languages: readonly string[], language = 'en-US'
   })
 }
 
+function metaContent(selector: string): string | null {
+  return document.head.querySelector<HTMLMetaElement>(selector)?.getAttribute('content') ?? null
+}
+
+function expectDocumentMetadata(locale: SupportedLocale): void {
+  const app = MESSAGES[locale].app
+  const pageUrl = `${SITE_URL}${pathForLocale(locale)}`
+  expect(document.documentElement.lang).toBe(locale)
+  expect(document.title).toBe(app.documentTitle)
+  expect(metaContent('meta[name="description"]')).toBe(app.description)
+  expect(
+    document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.getAttribute('href')
+  ).toBe(pageUrl)
+  expect(metaContent('meta[property="og:site_name"]')).toBe(app.name)
+  expect(metaContent('meta[property="og:title"]')).toBe(app.documentTitle)
+  expect(metaContent('meta[property="og:description"]')).toBe(app.description)
+  expect(metaContent('meta[property="og:url"]')).toBe(pageUrl)
+  expect(metaContent('meta[property="og:locale"]')).toBe(OG_LOCALES[locale])
+  const alternates = Array.from(
+    document.head.querySelectorAll<HTMLMetaElement>('meta[property="og:locale:alternate"]'),
+    (element) => element.getAttribute('content')
+  )
+  expect(alternates).toEqual(
+    SUPPORTED_LOCALES.filter((item) => item !== locale).map((item) => OG_LOCALES[item])
+  )
+  expect(metaContent('meta[property="og:image:alt"]')).toBe(app.name)
+  expect(metaContent('meta[name="twitter:title"]')).toBe(app.documentTitle)
+  expect(metaContent('meta[name="twitter:description"]')).toBe(app.description)
+  expect(metaContent('meta[name="twitter:image:alt"]')).toBe(app.name)
+  const scripts = document.head.querySelectorAll<HTMLScriptElement>(
+    'script[type="application/ld+json"]'
+  )
+  expect(scripts).toHaveLength(1)
+  expect(JSON.parse(scripts[0]?.textContent ?? '')).toEqual({
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: app.name,
+    url: pageUrl,
+    description: app.description,
+    inLanguage: locale,
+    applicationCategory: 'GameApplication',
+    operatingSystem: 'Any',
+    isAccessibleForFree: true,
+    offers: {
+      '@type': 'Offer',
+      price: 0,
+      priceCurrency: 'USD'
+    }
+  })
+}
+
+describe('locale dictionaries', () => {
+  it('ships localized app names, descriptions and Spanish document title', () => {
+    expect(MESSAGES.en.app).toEqual({
+      title: 'Salem 1692',
+      name: 'Salem 1692 Game Master',
+      documentTitle: 'Salem 1692 · Game Master',
+      description:
+        'Salem 1692 Game Master is a board game companion for 4–12 players with guided narration in English, Spanish and German.'
+    })
+    expect(MESSAGES.es.app).toEqual({
+      title: 'Salem 1692',
+      name: 'Salem 1692 Narrador',
+      documentTitle: 'Salem 1692 · Narrador',
+      description:
+        'Salem 1692 Narrador es un acompañante para el juego de mesa de 4 a 12 jugadores con narración guiada en inglés, español y alemán.'
+    })
+    expect(MESSAGES.de.app).toEqual({
+      title: 'Salem 1692',
+      name: 'Salem 1692 Spielleiter',
+      documentTitle: 'Salem 1692 · Spielleiter',
+      description:
+        'Salem 1692 Spielleiter ist ein Begleiter für das Brettspiel für 4–12 Spieler mit geführter Erzählung auf Englisch, Spanisch und Deutsch.'
+    })
+  })
+})
+
 describe('locale resolution and persistence', () => {
   const originalLanguages = Object.getOwnPropertyDescriptor(navigator, 'languages')
   const originalLanguage = Object.getOwnPropertyDescriptor(navigator, 'language')
 
   beforeEach(() => {
+    window.history.replaceState(null, '', '/')
     localStorage.clear()
+    document.head.innerHTML = ''
   })
 
   afterEach(() => {
@@ -39,7 +129,35 @@ describe('locale resolution and persistence', () => {
     } else {
       Reflect.deleteProperty(navigator, 'language')
     }
+    window.history.replaceState(null, '', '/')
+    document.head.innerHTML = ''
     vi.restoreAllMocks()
+  })
+
+  it('maps supported locales to canonical paths and reads only the first path segment', () => {
+    expect(pathForLocale('en')).toBe('/')
+    expect(pathForLocale('es')).toBe('/es/')
+    expect(pathForLocale('de')).toBe('/de/')
+
+    for (const path of ['/es', '/es/', '/es/index.html', '/es//evil.example']) {
+      expect(localeFromPathname(path)).toBe('es')
+    }
+    for (const path of ['/de', '/de/', '/de/index.html', '/de/../other']) {
+      expect(localeFromPathname(path)).toBe('de')
+    }
+    for (const path of [
+      '',
+      '/',
+      '/en',
+      '/en/',
+      '/essays',
+      '/deutsch',
+      '//evil',
+      '/ES',
+      '/es%2Ffoo'
+    ]) {
+      expect(localeFromPathname(path)).toBeNull()
+    }
   })
 
   it('resolves regional and ranked browser languages and falls back to English', () => {
@@ -50,12 +168,24 @@ describe('locale resolution and persistence', () => {
     expect(resolveBrowserLocale([])).toBe('en')
   })
 
-  it('does not persist inferred browser locale on init', () => {
+  it('resolves locale from pathname before stored locale and browser languages', () => {
+    mockNavigatorLanguages(['de-DE'])
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'de')
+    window.history.replaceState(null, '', '/es/')
+
+    expect(resolveInitialLocale()).toBe('es')
+    expect(initLocale()).toBe('es')
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('de')
+    expectDocumentMetadata('es')
+  })
+
+  it('does not persist inferred browser locale on init and normalizes to its path', () => {
     mockNavigatorLanguages(['de-AT'])
     const initial = initLocale()
 
     expect(initial).toBe('de')
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull()
+    expect(window.location.pathname).toBe('/de/')
     expect(document.documentElement.lang).toBe('de')
     expect(document.title).toBe('Salem 1692 · Spielleiter')
   })
@@ -66,10 +196,13 @@ describe('locale resolution and persistence', () => {
 
     expect(initLocale()).toBe('es')
     expect(document.documentElement.lang).toBe('es')
+    expect(window.location.pathname).toBe('/es/')
 
+    window.history.replaceState(null, '', '/')
     localStorage.setItem(LOCALE_STORAGE_KEY, '../../de')
     expect(readStoredLocale()).toBeNull()
     expect(initLocale()).toBe('de')
+    expect(window.location.pathname).toBe('/de/')
   })
 
   it('survives inaccessible localStorage in privacy mode', () => {
@@ -85,23 +218,125 @@ describe('locale resolution and persistence', () => {
     try {
       expect(readStoredLocale()).toBeNull()
       expect(initLocale()).toBe('es')
+      expect(window.location.pathname).toBe('/es/')
       setLocale('de')
       expect(useLocale().locale.value).toBe('de')
       expect(document.documentElement.lang).toBe('de')
+      expect(window.location.pathname).toBe('/de/')
     } finally {
       if (descriptor) Object.defineProperty(window, 'localStorage', descriptor)
     }
+  })
+
+  it('normalizes URLs on init and setLocale without losing search or hash', () => {
+    mockNavigatorLanguages(['en-US'])
+    window.history.replaceState(null, '', '/?utm=1#rules')
+    initLocale()
+    expect(window.location.pathname).toBe('/')
+    expect(window.location.search).toBe('?utm=1')
+    expect(window.location.hash).toBe('#rules')
+
+    setLocale('es')
+    expect(window.location.pathname).toBe('/es/')
+    expect(window.location.search).toBe('?utm=1')
+    expect(window.location.hash).toBe('#rules')
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('es')
+    expectDocumentMetadata('es')
+
+    setLocale('de')
+    expect(window.location.pathname).toBe('/de/')
+    expect(window.location.search).toBe('?utm=1')
+    expect(window.location.hash).toBe('#rules')
+    expectDocumentMetadata('de')
+
+    setLocale('en')
+    expect(window.location.pathname).toBe('/')
+    expectDocumentMetadata('en')
+  })
+
+  it('does not replace history when the pathname already matches the canonical path', () => {
+    mockNavigatorLanguages(['en-US'])
+    window.history.replaceState(null, '', '/de/')
+    const replaceState = vi.spyOn(window.history, 'replaceState')
+
+    expect(initLocale()).toBe('de')
+    expect(replaceState).not.toHaveBeenCalled()
+
+    setLocale('de')
+    expect(replaceState).not.toHaveBeenCalled()
   })
 
   it('persists only explicit setLocale selections and updates document metadata', () => {
     mockNavigatorLanguages(['en-US'])
     initLocale()
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull()
+    expect(window.location.pathname).toBe('/')
+    expectDocumentMetadata('en')
 
     setLocale('de')
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('de')
+    expect(window.location.pathname).toBe('/de/')
     expect(document.documentElement.lang).toBe('de')
     expect(document.title).toBe('Salem 1692 · Spielleiter')
+    expectDocumentMetadata('de')
+  })
+
+  it('ignores unsupported locales passed to setLocale', () => {
+    mockNavigatorLanguages(['en-US'])
+    initLocale()
+    const replaceState = vi.spyOn(window.history, 'replaceState')
+
+    setLocale('fr' as SupportedLocale)
+
+    expect(useLocale().locale.value).toBe('en')
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull()
+    expect(window.location.pathname).toBe('/')
+    expect(replaceState).not.toHaveBeenCalled()
+    expectDocumentMetadata('en')
+  })
+
+  it('creates metadata from an empty head and upserts existing tags without duplicates', () => {
+    mockNavigatorLanguages(['en-US'])
+    document.head.innerHTML = ''
+    initLocale()
+    expectDocumentMetadata('en')
+
+    const description = document.head.querySelector('meta[name="description"]')
+    const canonical = document.head.querySelector('link[rel="canonical"]')
+    description?.setAttribute('content', 'stale')
+    canonical?.setAttribute('href', 'https://evil.example/')
+    for (let index = 0; index < 3; index++) {
+      const alternate = document.createElement('meta')
+      alternate.setAttribute('property', 'og:locale:alternate')
+      alternate.setAttribute('content', 'xx_XX')
+      document.head.appendChild(alternate)
+    }
+    const extraScript = document.createElement('script')
+    extraScript.type = 'application/ld+json'
+    extraScript.textContent = '{"@type":"Thing"}'
+    document.head.appendChild(extraScript)
+
+    setLocale('es')
+
+    expectDocumentMetadata('es')
+    expect(document.head.querySelectorAll('meta[name="description"]')).toHaveLength(1)
+    expect(document.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(1)
+    expect(document.head.querySelectorAll('meta[property="og:locale:alternate"]')).toHaveLength(2)
+    expect(document.head.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(1)
+  })
+
+  it('normalizes hostile paths to fixed locale URLs and never reflects them in metadata', () => {
+    mockNavigatorLanguages(['en-US'])
+    window.history.replaceState(null, '', '/es//evil.example?next=/de/../other#x')
+
+    expect(localeFromPathname(window.location.pathname)).toBe('es')
+    expect(initLocale()).toBe('es')
+    expect(window.location.pathname).toBe('/es/')
+    expect(window.location.search).toBe('?next=/de/../other')
+    expect(window.location.hash).toBe('#x')
+    expectDocumentMetadata('es')
+    expect(document.head.innerHTML).not.toContain('evil.example')
+    expect(document.head.innerHTML).not.toContain('..')
   })
 
   it('provides complete character details for every supported locale', () => {
