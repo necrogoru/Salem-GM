@@ -6,7 +6,7 @@ import SalCard from '@/components/sal-ui/SalCard.vue'
 import SalModal from '@/components/sal-ui/SalModal.vue'
 import VillagerSprite from '@/components/village/VillagerSprite.vue'
 import { useLocale } from '@/composables/game/useLocale'
-import { SALEM_CHARACTERS } from '@/data/characters'
+import { getAvatarNumber } from '@/data/characters'
 import { playAmbient, playCue, stopNarration, type AudioCueId } from '@/services/audioService'
 import { useGameStore } from '@/stores/gameStore'
 import type { CharacterId, GameErrorKey, NightTargetFate } from '@/types/game'
@@ -23,20 +23,15 @@ const fateError = computed(() =>
   fateErrorKey.value ? translateError(fateErrorKey.value) : null
 )
 
-const characterNameById = new Map<CharacterId, string>(
-  SALEM_CHARACTERS.map((character) => [character.id, character.name])
-)
-
 const isRevealOpen = computed(() => gameStore.phase === 'reveal')
 
 const modalTitle = computed(() => messages.value.reveal.title(gameStore.nightNumber))
 
 const targetPlayer = computed(() => gameStore.nightTargetPlayer)
 
-const targetCharacterName = computed(() => {
-  if (!targetPlayer.value) return ''
-  return characterNameById.get(targetPlayer.value.characterId) ?? targetPlayer.value.characterId
-})
+function getAvatarLabel(characterId: CharacterId): string {
+  return messages.value.common.avatarLabel(getAvatarNumber(characterId))
+}
 
 const fateStatus = computed<{ tone: 'neutral' | 'success' | 'danger'; label: string }>(() => {
   if (gameStore.nightTargetFate === 'saved') {
@@ -186,9 +181,9 @@ onScopeDispose(() => {
                 {{ targetPlayer.name }}
               </p>
 
-              <p class="reveal-modal__character">
-                {{ targetCharacterName }}
-              </p>
+              <span class="reveal-modal__avatar">
+                {{ getAvatarLabel(targetPlayer.characterId) }}
+              </span>
             </div>
           </div>
 
@@ -361,11 +356,9 @@ onScopeDispose(() => {
   overflow-wrap: anywhere;
 }
 
-.reveal-modal__character {
-  margin: 0;
-  font-size: var(--sal-font-size-sm);
+.reveal-modal__avatar {
+  font-size: var(--sal-font-size-xs);
   color: var(--sal-text-secondary);
-  overflow-wrap: anywhere;
 }
 
 .reveal-modal__rules {

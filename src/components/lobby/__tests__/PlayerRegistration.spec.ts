@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { setLocale } from '@/composables/game/useLocale'
 import { SALEM_CHARACTERS } from '@/data/characters'
+import { MESSAGES } from '@/locales'
 import { useGameStore } from '@/stores/gameStore'
 import PlayerRegistration from '@/components/lobby/PlayerRegistration.vue'
 import CharacterPickerModal from '@/components/lobby/CharacterPickerModal.vue'
@@ -35,7 +36,7 @@ describe('PlayerRegistration', () => {
     setActivePinia(createPinia())
   })
 
-  it('reviews fixed players and changes only to an available character', async () => {
+  it('reviews players by name and changes only to an available avatar', async () => {
     const store = useGameStore()
     for (let index = 0; index < 4; index++) {
       const character = SALEM_CHARACTERS[index]
@@ -49,18 +50,71 @@ describe('PlayerRegistration', () => {
     const first = { ...player }
     const wrapper = mount(PlayerRegistration, { props: { review: true } })
 
+    expect(wrapper.text()).toContain('Revisa los avatares')
+    expect(wrapper.text()).not.toContain(SALEM_CHARACTERS[0]?.name ?? '')
     expect(wrapper.find('form').exists()).toBe(false)
     expect(wrapper.find('[aria-label^="Quitar"]').exists()).toBe(false)
-    await wrapper.get('[aria-label="Cambiar personaje de Player 1"]').trigger('click')
+    expect(wrapper.get('.player-registration__player').text()).toBe('Player 1')
+    await wrapper.get('[aria-label="Cambiar avatar de Player 1, Avatar 1"]').trigger('click')
+
+    const dialog = wrapper.get('[role="dialog"]')
+    expect(dialog.text()).toContain(MESSAGES.es.lobby.pickerTitle)
+    expect(dialog.text()).toContain(MESSAGES.es.lobby.avatarHint)
+    for (const character of SALEM_CHARACTERS) {
+      expect(dialog.text()).not.toContain(character.name)
+    }
+    expect(wrapper.get(`[data-character-option="${first.characterId}"]`).text()).toContain(
+      MESSAGES.es.common.avatarLabel(1)
+    )
+    expect(wrapper.get(`[data-character-option="${first.characterId}"]`).attributes('aria-pressed')).toBe(
+      'true'
+    )
     expect(wrapper.get(`[data-character-option="${first.characterId}"]`).attributes('disabled')).toBeUndefined()
+    expect(wrapper.get(`[data-character-option="${other.characterId}"]`).text()).toContain(
+      MESSAGES.es.common.avatarLabel(2)
+    )
     expect(wrapper.get(`[data-character-option="${other.characterId}"]`).attributes('disabled')).toBeDefined()
+    expect(wrapper.get(`[data-character-option="${other.characterId}"]`).text()).toContain(
+      MESSAGES.es.lobby.takenBadge
+    )
     await wrapper.get(`[data-character-option="${available.id}"]`).trigger('click')
     expect(store.players[0]).toEqual({ ...first, characterId: available.id })
     await wrapper.get('[data-testid="play-button"]').trigger('click')
     expect(store.phase).toBe('gathering')
   })
 
-  it('adds players with selected Salem characters and validates missing fields', async () => {
+  it('presents portrait-only avatars with help, unique labels and no card identities', async () => {
+    setLocale('en')
+    const wrapper = mountRegistration()
+    const picker = wrapper.get('[data-testid="inline-character-picker"]')
+    const labels: string[] = []
+
+    expect(picker.text()).toContain('Choose your avatar')
+    expect(picker.text()).toContain(
+      'Your avatar is just for display. Your card determines your character.'
+    )
+    for (const [index, character] of SALEM_CHARACTERS.entries()) {
+      const option = picker.get(`[data-character-option="${character.id}"]`)
+      const label = MESSAGES.en.common.avatarLabel(index + 1)
+      expect(option.find(`[data-character-id="${character.id}"]`).exists()).toBe(true)
+      expect(option.text()).toBe('')
+      expect(option.attributes('aria-label')).toBe(label)
+      labels.push(option.attributes('aria-label') ?? '')
+      expect(option.attributes('aria-pressed')).toBe('false')
+      expect(wrapper.text()).not.toContain(character.name)
+    }
+    expect(new Set(labels).size).toBe(SALEM_CHARACTERS.length)
+
+    const firstId = SALEM_CHARACTERS[0]?.id ?? ''
+    const firstOption = picker.get(`[data-character-option="${firstId}"]`)
+    await firstOption.trigger('click')
+    expect(firstOption.attributes('aria-pressed')).toBe('true')
+    const preview = wrapper.get('.player-registration__preview')
+    expect(preview.text()).toBe(MESSAGES.en.common.avatarLabel(1))
+    expect(preview.find(`[data-character-id="${firstId}"]`).exists()).toBe(true)
+  })
+
+  it('adds players with selected avatars and validates missing fields', async () => {
     const wrapper = mountRegistration()
     const store = useGameStore()
 
@@ -73,11 +127,11 @@ describe('PlayerRegistration', () => {
     expect(store.players).toHaveLength(1)
     expect(store.players[0]?.name).toBe('Ana')
     expect(store.players[0]?.characterId).toBe(SALEM_CHARACTERS[0]?.id)
-    expect(wrapper.text()).toContain('Ana')
-    expect(wrapper.text()).toContain(SALEM_CHARACTERS[0]?.name ?? '')
+    expect(wrapper.get('.player-registration__player').text()).toBe('Ana')
+    expect(wrapper.text()).not.toContain(SALEM_CHARACTERS[0]?.name ?? '')
   })
 
-  it('shows missingCharacter alert on the character grid rather than the name input', async () => {
+  it('shows missingCharacter alert on the avatar grid rather than the name input', async () => {
     const wrapper = mountRegistration()
     const store = useGameStore()
 
@@ -86,12 +140,12 @@ describe('PlayerRegistration', () => {
 
     const picker = wrapper.get('[data-testid="inline-character-picker"]')
     expect(picker.classes()).toContain('is-error')
-    expect(picker.get('[role="alert"]').text()).toBe('Elige un personaje de Salem.')
+    expect(picker.get('[role="alert"]').text()).toBe('Elige un avatar.')
     expect(wrapper.findAll('[role="alert"]')).toHaveLength(1)
     expect(store.players).toHaveLength(0)
   })
 
-  it('enforces unique character selection in the inline character picker', async () => {
+  it('enforces unique avatar selection in the inline avatar picker', async () => {
     const wrapper = mountRegistration()
 
     await registerPlayer(wrapper, 'Ana', 0)
@@ -139,7 +193,7 @@ describe('PlayerRegistration', () => {
 
     expect(store.players).toHaveLength(4)
 
-    await wrapper.get('[aria-label="Quitar a Ana"]').trigger('click')
+    await wrapper.get('[aria-label="Quitar a Ana, Avatar 1"]').trigger('click')
     expect(store.players).toHaveLength(3)
     expect(wrapper.get('[data-testid="play-button"]').attributes('disabled')).toBeDefined()
 
@@ -147,5 +201,43 @@ describe('PlayerRegistration', () => {
     expect(
       wrapper.get(`[data-character-option="${freedId}"]`).attributes('disabled')
     ).toBeUndefined()
+  })
+
+  it('distinguishes duplicate names in lobby actions and registered portraits', () => {
+    const store = useGameStore()
+    const names = ['Ana', 'Ana', 'Clara', 'Diego']
+    names.forEach((name, index) => {
+      const character = SALEM_CHARACTERS[index]
+      if (!character) throw new Error(`Missing character at index ${String(index)}`)
+      expect(store.addPlayer(name, character.id).ok).toBe(true)
+    })
+    const first = store.players[0]
+    const second = store.players[1]
+    if (!first || !second) throw new Error('Missing duplicate-name players')
+
+    const wrapper = mountRegistration()
+    const portraits = wrapper.findAll('.player-registration__player [data-character-id]')
+    expect(portraits[0]?.attributes('aria-label')).toContain(MESSAGES.es.common.avatarLabel(1))
+    expect(portraits[0]?.attributes('aria-hidden')).toBeUndefined()
+    expect(portraits[1]?.attributes('aria-label')).toContain(MESSAGES.es.common.avatarLabel(2))
+    expect(
+      wrapper.find(`[aria-label="Quitar a Ana, ${MESSAGES.es.common.avatarLabel(1)}"]`).exists()
+    ).toBe(true)
+    expect(
+      wrapper.find(`[aria-label="Quitar a Ana, ${MESSAGES.es.common.avatarLabel(2)}"]`).exists()
+    ).toBe(true)
+    wrapper.unmount()
+
+    const reviewWrapper = mount(PlayerRegistration, { props: { review: true } })
+    expect(
+      reviewWrapper
+        .find(`[aria-label="Cambiar avatar de Ana, ${MESSAGES.es.common.avatarLabel(1)}"]`)
+        .exists()
+    ).toBe(true)
+    expect(
+      reviewWrapper
+        .find(`[aria-label="Cambiar avatar de Ana, ${MESSAGES.es.common.avatarLabel(2)}"]`)
+        .exists()
+    ).toBe(true)
   })
 })

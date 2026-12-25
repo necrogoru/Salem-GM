@@ -14,6 +14,7 @@ export const de: LocaleMessages = {
     close: 'Schließen',
     yes: 'JA',
     no: 'NEIN',
+    avatarLabel: (number) => `Avatar ${String(number)}`,
     playersCount: (count) => (count === 1 ? '1 Spieler' : `${String(count)} Spieler`),
     playersProgress: (count, max) => `${String(count)} / ${String(max)} Spieler`
   },
@@ -62,24 +63,22 @@ export const de: LocaleMessages = {
     inProgressBadge: 'Läuft',
     inProgressHint: 'Folge den Anweisungen auf dem Bildschirm, um die Runde fortzusetzen.',
     restartTitle: 'Nochmal mit dieser Gruppe spielen?',
-    restartReviewHint: 'Bei der Überprüfung bleiben die Namen erhalten. Ihr könnt die Charaktere wechseln.',
+    restartReviewHint: 'Bei der Überprüfung bleiben die Namen erhalten. Ihr könnt die Avatare wechseln.',
     restartDiscardHint: 'Zurück zum Start verwirft die Gruppe.',
-    restartReviewAction: 'Ja, Charaktere prüfen',
+    restartReviewAction: 'Ja, Avatare prüfen',
     restartEmptyAction: 'Nein, zurück zum Start'
   },
   lobby: {
     registrationTitle: 'Spieler anmelden',
-    reviewTitle: 'Charaktere prüfen',
+    reviewTitle: 'Avatare prüfen',
     registrationHint: (min, max) =>
-      `Melde ${String(min)} bis ${String(max)} Spieler mit einzigartigen Salem-Charakteren an.`,
-    reviewHint: 'Feste Namen · Charaktere wechseln',
+      `Melde ${String(min)} bis ${String(max)} Spieler mit einzigartigen Avataren an.`,
+    reviewHint: 'Feste Namen · Avatare wechseln',
     playerNameLabel: 'Spielername',
     playerNamePlaceholder: 'z. B. Ana',
-    selectedCharacter: (name) => `Charakter: ${name}`,
-    chooseCharacter: 'Charakter wählen',
     addPlayer: 'Spieler hinzufügen',
     change: 'Ändern',
-    changeCharacterAria: (name) => `Charakter von ${name} ändern`,
+    changeAvatarAria: (name) => `Avatar von ${name} ändern`,
     remove: 'Entfernen',
     removePlayerAria: (name) => `${name} entfernen`,
     emptyPlayers: 'Noch keine Spieler angemeldet.',
@@ -88,14 +87,15 @@ export const de: LocaleMessages = {
     welcomeHint: 'Nur beim nächsten Spiel.',
     welcomeToggleLabel: 'Begrüßung abspielen',
     play: 'Spielen',
-    pickerTitle: 'Wähle deinen Charakter',
+    pickerTitle: 'Wähle deinen Avatar',
+    avatarHint: 'Dein Avatar dient nur zur Anzeige. Deine Karte bestimmt deinen Charakter.',
     takenBadge: 'Vergeben',
     selectedBadge: 'Ausgewählt',
     information: {
       title: 'Über Salem 1692',
       featuresTitle: 'Funktionen',
       features: [
-        '4–12 Spieler mit einzigartigen Salem-Charakteren anmelden.',
+        '4–12 Spieler mit einzigartigen Avataren anmelden.',
         'Geführte Phasen Morgengrauen, Tag und Nacht mit gesprochener Erzählung.',
         'Läuft im Browser auf einem Smartphone in der Tischmitte.',
         'Hält den Bildschirm aktiv, mit Vollbildmodus und integrierter Anleitung.'
@@ -109,7 +109,7 @@ export const de: LocaleMessages = {
         },
         {
           question: 'Wie viele Spieler werden unterstützt?',
-          answer: 'Unterstützt werden 4 bis 12 Spieler, jeder mit einem einzigartigen Salem-Charakter.'
+          answer: 'Unterstützt werden 4 bis 12 Spieler, jeder mit einem einzigartigen Avatar.'
         },
         {
           question: 'In welchen Sprachen ist die App verfügbar?',
@@ -246,65 +246,15 @@ export const de: LocaleMessages = {
     witchesWinTitle: 'Die Hexen gewinnen!',
     witchesWinMessage: 'Ach, wenn ihr nur eure Gesichter sehen könntet! Salem gehört uns!'
   },
-  characters: {
-    'abigail-williams': {
-      roleHint: 'Anklägerin',
-      ability: 'Ihr Verdacht entfacht die Prozesse des Dorfes.'
-    },
-    'cotton-mather': {
-      roleHint: 'Prediger',
-      ability: 'Sein Eifer lenkt die Hexenjagd in Salem.'
-    },
-    'george-burroughs': {
-      roleHint: 'Ex-Prediger',
-      ability: 'Hält den Anklagen mit fester Ruhe stand.'
-    },
-    'giles-corey': {
-      roleHint: 'Bauer',
-      ability: 'Bewahrt selbst unter größtem Druck Schweigen.'
-    },
-    'john-proctor': {
-      roleHint: 'Wirt',
-      ability: 'Trotzt der Hysterie mit offenen Worten.'
-    },
-    'martha-corey': {
-      roleHint: 'Fromme',
-      ability: 'Hinterfragt die Beweise ohne Furcht vor dem Gericht.'
-    },
-    'mary-warren': {
-      roleHint: 'Magd',
-      ability: 'Schwankt zwischen Wahrheit und Gruppenzwang.'
-    },
-    'rebecca-nurse': {
-      roleHint: 'Matriarchin',
-      ability: 'Ihr Ruf verschafft ihr Respekt im ganzen Dorf.'
-    },
-    'samuel-parris': {
-      roleHint: 'Pfarrer',
-      ability: 'Beobachtet jeden Schritt von der Kanzel aus.'
-    },
-    'sarah-good': {
-      roleHint: 'Streunerin',
-      ability: 'Überlebt am Rande des Dorftratsches.'
-    },
-    tituba: {
-      roleHint: 'Heilerin',
-      ability: 'Kennt die Geheimnisse, die die Nacht flüstert.'
-    },
-    'william-phips': {
-      roleHint: 'Gouverneur',
-      ability: 'Seine Autorität kann jedes Urteil kippen.'
-    }
-  },
   errors: {
     lobbyOnlyRegister: 'Spieler können nur in der Lobby registriert werden.',
     missingPlayerName: 'Gib den Namen des Spielers ein.',
-    missingCharacter: 'Wähle einen Salem-Charakter.',
+    missingCharacter: 'Wähle einen Avatar.',
     maxPlayersReached: `Das Maximum liegt bei ${String(MAX_PLAYERS)} Spielern.`,
-    invalidCharacter: 'Ungültiger Charakter.',
-    characterAlreadyTaken: 'Dieser Charakter wurde bereits gewählt.',
-    lobbyOnlyChangeCharacter: 'Charaktere können nur in der Lobby geändert werden.',
-    invalidPlayerOrCharacter: 'Ungültiger Spieler oder Charakter.',
+    invalidCharacter: 'Ungültiger Avatar.',
+    characterAlreadyTaken: 'Dieser Avatar wurde bereits gewählt.',
+    lobbyOnlyChangeCharacter: 'Avatare können nur in der Lobby geändert werden.',
+    invalidPlayerOrCharacter: 'Ungültiger Spieler oder Avatar.',
     playerCountOutOfRange: `Zum Starten werden ${String(MIN_PLAYERS)} bis ${String(MAX_PLAYERS)} Spieler benötigt.`,
     dawnOnlyAfterGathering: 'Das Morgengrauen beginnt erst, wenn das Dorf versammelt ist.',
     dawnNotActive: 'Das Morgengrauen ist nicht aktiv.',

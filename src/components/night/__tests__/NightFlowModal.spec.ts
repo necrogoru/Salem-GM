@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 import { setLocale } from '@/composables/game/useLocale'
 import { SALEM_CHARACTERS } from '@/data/characters'
+import { MESSAGES } from '@/locales'
 import { useGameStore } from '@/stores/gameStore'
 import NightFlowModal from '@/components/night/NightFlowModal.vue'
 import RevealModal from '@/components/night/RevealModal.vue'
@@ -32,6 +33,12 @@ function setupDayGame() {
   expect(store.startDawn().ok).toBe(true)
   expect(store.completeDawn().ok).toBe(true)
   return store
+}
+
+function expectNoCharacterNames(text: string): void {
+  for (const character of SALEM_CHARACTERS) {
+    expect(text).not.toContain(character.name)
+  }
 }
 
 describe('NightFlowModal and RevealModal', () => {
@@ -70,6 +77,7 @@ describe('NightFlowModal and RevealModal', () => {
     expect(audioMocks.playAmbient).toHaveBeenCalledWith('night')
     expect(audioMocks.playCue).toHaveBeenCalledWith('night-witches')
     expect(nightWrapper.text()).not.toContain('Pregonero')
+    expectNoCharacterNames(nightWrapper.text())
 
     const targetButtons = nightWrapper.findAll('[data-testid^="night-target-option-"]')
     expect(targetButtons).toHaveLength(store.players.length)
@@ -125,12 +133,10 @@ describe('NightFlowModal and RevealModal', () => {
     expect(revealWrapper.find('[role="dialog"]').exists()).toBe(true)
     expect(audioMocks.playCue).toHaveBeenCalledWith('reveal-night')
     expect(revealWrapper.text()).not.toContain('Pregonero')
+    expectNoCharacterNames(revealWrapper.text())
 
-    const chosenCharacter = SALEM_CHARACTERS[1]
-    if (!chosenCharacter) throw new Error('Missing second character')
     const targetCard = revealWrapper.get('[data-testid="reveal-target-card"]')
     expect(targetCard.text()).toContain(chosenTarget.name)
-    expect(targetCard.text()).toContain(chosenCharacter.name)
     expect(targetCard.find(`[data-character-id="${chosenTarget.characterId}"]`).exists()).toBe(true)
 
     expect(revealWrapper.text()).toContain('martillo')
@@ -195,6 +201,65 @@ describe('NightFlowModal and RevealModal', () => {
     expect(store.nightTargetFate).toBeNull()
     expect(revealWrapper.find('[role="dialog"]').exists()).toBe(false)
     expect(audioMocks.playAmbient).toHaveBeenCalledWith('day')
+  })
+
+  it('distinguishes duplicate player names with localized avatars on night targets', async () => {
+    const store = useGameStore()
+    const names = ['Ana', 'Ana', 'Clara', 'Diego']
+    names.forEach((name, index) => {
+      const character = SALEM_CHARACTERS[index]
+      if (!character) throw new Error(`Missing character at index ${String(index)}`)
+      expect(store.addPlayer(name, character.id).ok).toBe(true)
+    })
+    expect(store.startGame().ok).toBe(true)
+    expect(store.startDawn().ok).toBe(true)
+    expect(store.completeDawn().ok).toBe(true)
+    const nightWrapper = mount(NightFlowModal)
+    expect(store.startNight().ok).toBe(true)
+    await nextTick()
+
+    const first = store.players[0]
+    const second = store.players[1]
+    if (!first || !second) throw new Error('Missing duplicate-name players')
+    const firstTarget = nightWrapper.get(`[data-testid="night-target-option-${first.id}"]`)
+    const secondTarget = nightWrapper.get(`[data-testid="night-target-option-${second.id}"]`)
+
+    expect(firstTarget.text()).toContain('Ana')
+    expect(firstTarget.text()).toContain(MESSAGES.es.common.avatarLabel(1))
+    expect(secondTarget.text()).toContain('Ana')
+    expect(secondTarget.text()).toContain(MESSAGES.es.common.avatarLabel(2))
+    expect(firstTarget.text()).not.toBe(secondTarget.text())
+  })
+
+  it('keeps the same localized avatar on reveal for duplicate player names', async () => {
+    const store = useGameStore()
+    const names = ['Ana', 'Ana', 'Clara', 'Diego']
+    names.forEach((name, index) => {
+      const character = SALEM_CHARACTERS[index]
+      if (!character) throw new Error(`Missing character at index ${String(index)}`)
+      expect(store.addPlayer(name, character.id).ok).toBe(true)
+    })
+    expect(store.startGame().ok).toBe(true)
+    expect(store.startDawn().ok).toBe(true)
+    expect(store.completeDawn().ok).toBe(true)
+    const revealWrapper = mount(RevealModal)
+    expect(store.startNight().ok).toBe(true)
+
+    const second = store.players[1]
+    if (!second) throw new Error('Missing second player')
+    expect(store.selectNightTarget(second.id).ok).toBe(true)
+    expect(store.advanceNightStep().ok).toBe(true)
+    expect(store.advanceNightStep().ok).toBe(true)
+    expect(store.advanceNightStep().ok).toBe(true)
+    await nextTick()
+
+    const targetCard = revealWrapper.get('[data-testid="reveal-target-card"]')
+    expect(targetCard.text()).toContain('Ana')
+    expect(targetCard.text()).toContain(MESSAGES.es.common.avatarLabel(2))
+    expect(targetCard.text()).not.toContain(MESSAGES.es.common.avatarLabel(1))
+    expectNoCharacterNames(targetCard.text())
+    const portrait = targetCard.get(`[data-character-id="${second.characterId}"]`)
+    expect(portrait.attributes('aria-label')).toContain(MESSAGES.es.common.avatarLabel(2))
   })
 
   it('excludes eliminated players from the witch target grid and rejects selecting them', async () => {

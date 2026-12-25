@@ -1,4 +1,4 @@
-import type { SalemCharacter } from '@/types/game'
+import type { CharacterId, SalemCharacter } from '@/types/game'
 
 export const SALEM_CHARACTERS: readonly SalemCharacter[] = [
   {
@@ -62,3 +62,11 @@ export const SALEM_CHARACTERS: readonly SalemCharacter[] = [
     accentColor: '#785e2f'
   }
 ]
+
+export function getAvatarNumber(characterId: CharacterId): number {
+  const index = SALEM_CHARACTERS.findIndex((character) => character.id === characterId)
+  if (index === -1) {
+    throw new Error(`Unknown Salem character: ${characterId}`)
+  }
+  return index + 1
+}

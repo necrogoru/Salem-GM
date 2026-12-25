@@ -5,7 +5,7 @@ import SalButton from '@/components/sal-ui/SalButton.vue'
 import SalCard from '@/components/sal-ui/SalCard.vue'
 import SalModal from '@/components/sal-ui/SalModal.vue'
 import { useLocale } from '@/composables/game/useLocale'
-import { SALEM_CHARACTERS } from '@/data/characters'
+import { getAvatarNumber } from '@/data/characters'
 import { playAmbient, playCue, stopNarration, type AudioCueId } from '@/services/audioService'
 import { useGameStore } from '@/stores/gameStore'
 import type { CharacterId, GameErrorKey, GamePhase } from '@/types/game'
@@ -34,12 +34,8 @@ const constableTimerLabel = computed(() => {
   return messages.value.night.constableAdvancing(constableSecondsLeft.value)
 })
 
-const characterNameById = new Map<CharacterId, string>(
-  SALEM_CHARACTERS.map((character) => [character.id, character.name])
-)
-
-function getCharacterName(characterId: CharacterId): string {
-  return characterNameById.get(characterId) ?? characterId
+function getAvatarLabel(characterId: CharacterId): string {
+  return messages.value.common.avatarLabel(getAvatarNumber(characterId))
 }
 
 const isNightOpen = computed(
@@ -245,7 +241,9 @@ onScopeDispose(() => {
             @click="handleSelectTarget(player.id)">
             <span class="night-flow__target-name">{{ player.name }}</span>
 
-            <span class="night-flow__target-character">{{ getCharacterName(player.characterId) }}</span>
+            <span class="night-flow__target-avatar">
+              {{ getAvatarLabel(player.characterId) }}
+            </span>
           </button>
         </div>
 
@@ -405,7 +403,7 @@ onScopeDispose(() => {
   color: var(--sal-text-primary);
 }
 
-.night-flow__target-character {
+.night-flow__target-avatar {
   font-size: var(--sal-font-size-xs);
   color: var(--sal-text-secondary);
 }

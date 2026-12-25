@@ -9,9 +9,9 @@ import SalToggleButton from '@/components/sal-ui/SalToggleButton.vue'
 import VillagerSprite from '@/components/village/VillagerSprite.vue'
 import { useLocale } from '@/composables/game/useLocale'
 import { GAME_PURCHASE_URL } from '@/constants/game'
-import { SALEM_CHARACTERS } from '@/data/characters'
+import { getAvatarNumber, SALEM_CHARACTERS } from '@/data/characters'
 import { MAX_PLAYERS, MIN_PLAYERS, useGameStore } from '@/stores/gameStore'
-import type { CharacterId, GameErrorKey, SalemCharacter } from '@/types/game'
+import type { CharacterId, GameErrorKey, Player, SalemCharacter } from '@/types/game'
 
 const CHARACTER_ERROR_KEYS = new Set<GameErrorKey>([
   'missingCharacter',
@@ -84,8 +84,12 @@ function findCharacter(characterId: CharacterId | null): SalemCharacter | undefi
   return SALEM_CHARACTERS.find((character) => character.id === characterId)
 }
 
-function getCharacterName(characterId: CharacterId): string {
-  return findCharacter(characterId)?.name ?? characterId
+function getAvatarLabel(characterId: CharacterId): string {
+  return messages.value.common.avatarLabel(getAvatarNumber(characterId))
+}
+
+function getPlayerLabel(player: Player): string {
+  return `${player.name}, ${getAvatarLabel(player.characterId)}`
 }
 
 function handleAddPlayer(): void {
@@ -167,12 +171,12 @@ function handleStartGame(): void {
             { 'is-error': Boolean(characterError) }
           ]">
           <span class="player-registration__picker-label">
-            {{
-              selectedCharacter
-                ? messages.lobby.selectedCharacter(selectedCharacter.name)
-                : messages.lobby.chooseCharacter
-            }}
+            {{ messages.lobby.pickerTitle }}
           </span>
+
+          <p class="player-registration__picker-hint">
+            {{ messages.lobby.avatarHint }}
+          </p>
 
           <ul class="player-registration__character-grid">
             <li
@@ -183,6 +187,7 @@ function handleStartGame(): void {
                 type="button"
                 :data-character-option="character.id"
                 :disabled="isLobbyFull || isTaken(character.id)"
+                :aria-label="getAvatarLabel(character.id)"
                 :aria-pressed="selectedCharacterId === character.id"
                 :class="[
                   'player-registration__character-option',
@@ -194,9 +199,8 @@ function handleStartGame(): void {
                 @click="selectCharacter(character.id)">
                 <VillagerSprite
                   :character-id="character.id"
-                  size="sm" />
-
-                <span class="player-registration__character-name">{{ character.name }}</span>
+                  size="sm"
+                  aria-hidden="true" />
 
                 <SalBadge
                   v-if="isTaken(character.id)"
@@ -230,12 +234,11 @@ function handleStartGame(): void {
         class="player-registration__preview">
         <VillagerSprite
           :character-id="selectedCharacter.id"
-          size="sm" />
+          size="sm"
+          aria-hidden="true" />
 
         <div class="player-registration__preview-text">
-          <strong>{{ selectedCharacter.name }}</strong>
-
-          <span>{{ messages.characters[selectedCharacter.id].roleHint }}</span>
+          <strong>{{ getAvatarLabel(selectedCharacter.id) }}</strong>
         </div>
       </div>
 
@@ -251,19 +254,13 @@ function handleStartGame(): void {
               :character-id="player.characterId"
               size="sm" />
 
-            <div class="player-registration__player-info">
-              <span class="player-registration__player-name">{{ player.name }}</span>
-
-              <span class="player-registration__player-character">
-                {{ getCharacterName(player.characterId) }}
-              </span>
-            </div>
+            <span class="player-registration__player-name">{{ player.name }}</span>
           </div>
 
           <SalButton
             v-if="props.review"
             variant="secondary"
-            :aria-label="messages.lobby.changeCharacterAria(player.name)"
+            :aria-label="messages.lobby.changeAvatarAria(getPlayerLabel(player))"
             @click="editCharacter(player.id, player.characterId)">
             {{ messages.lobby.change }}
           </SalButton>
@@ -272,7 +269,7 @@ function handleStartGame(): void {
             v-else
             variant="ghost"
             size="sm"
-            :aria-label="messages.lobby.removePlayerAria(player.name)"
+            :aria-label="messages.lobby.removePlayerAria(getPlayerLabel(player))"
             @click="store.removePlayer(player.id)">
             {{ messages.lobby.remove }}
           </SalButton>
@@ -408,6 +405,13 @@ function handleStartGame(): void {
   color: var(--sal-text-secondary);
 }
 
+.player-registration__picker-hint {
+  margin: 0;
+  font-size: var(--sal-font-size-sm);
+  color: var(--sal-text-secondary);
+  line-height: 1.45;
+}
+
 .player-registration__character-grid {
   list-style: none;
   margin: 0;
@@ -472,15 +476,6 @@ function handleStartGame(): void {
   box-shadow: none;
 }
 
-.player-registration__character-name {
-  font-family: var(--sal-font-display);
-  font-size: var(--sal-font-size-2xs);
-  font-weight: var(--sal-font-weight-bold);
-  line-height: 1.2;
-  color: var(--sal-text-primary);
-  overflow-wrap: anywhere;
-}
-
 .player-registration__picker-error {
   margin: 0;
   font-family: var(--sal-font-mono);
@@ -505,12 +500,6 @@ function handleStartGame(): void {
   flex-direction: column;
   gap: var(--sal-space-1);
   font-size: var(--sal-font-size-sm);
-}
-
-.player-registration__preview-text span {
-  font-family: var(--sal-font-mono);
-  font-size: var(--sal-font-size-xs);
-  color: var(--sal-accent-primary-hover);
 }
 
 .player-registration__list {
@@ -541,13 +530,6 @@ function handleStartGame(): void {
   min-width: 0;
 }
 
-.player-registration__player-info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sal-space-1);
-  min-width: 0;
-}
-
 .player-registration__player-name {
   font-size: var(--sal-font-size-md);
   font-weight: var(--sal-font-weight-semibold);
@@ -555,12 +537,6 @@ function handleStartGame(): void {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.player-registration__player-character {
-  font-family: var(--sal-font-mono);
-  font-size: var(--sal-font-size-xs);
-  color: var(--sal-text-secondary);
 }
 
 .player-registration__empty {

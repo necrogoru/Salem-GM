@@ -14,6 +14,7 @@ export const en: LocaleMessages = {
     close: 'Close',
     yes: 'YES',
     no: 'NO',
+    avatarLabel: (number) => `Avatar ${String(number)}`,
     playersCount: (count) => (count === 1 ? '1 player' : `${String(count)} players`),
     playersProgress: (count, max) => `${String(count)} / ${String(max)} players`
   },
@@ -62,24 +63,22 @@ export const en: LocaleMessages = {
     inProgressBadge: 'In progress',
     inProgressHint: 'Follow the on-screen instructions to continue the round.',
     restartTitle: 'Play again with this group?',
-    restartReviewHint: 'When reviewing, you keep the names. You can change characters.',
+    restartReviewHint: 'When reviewing, you keep the names. You can change avatars.',
     restartDiscardHint: 'Returning to the start discards the group.',
-    restartReviewAction: 'Yes, review characters',
+    restartReviewAction: 'Yes, review avatars',
     restartEmptyAction: 'No, back to start'
   },
   lobby: {
     registrationTitle: 'Player registration',
-    reviewTitle: 'Review characters',
+    reviewTitle: 'Review avatars',
     registrationHint: (min, max) =>
-      `Register between ${String(min)} and ${String(max)} players with unique Salem characters.`,
-    reviewHint: 'Fixed names · Change characters',
+      `Register between ${String(min)} and ${String(max)} players with unique avatars.`,
+    reviewHint: 'Fixed names · Change avatars',
     playerNameLabel: 'Player name',
     playerNamePlaceholder: 'e.g. Ana',
-    selectedCharacter: (name) => `Character: ${name}`,
-    chooseCharacter: 'Choose character',
     addPlayer: 'Add player',
     change: 'Change',
-    changeCharacterAria: (name) => `Change character for ${name}`,
+    changeAvatarAria: (name) => `Change avatar for ${name}`,
     remove: 'Remove',
     removePlayerAria: (name) => `Remove ${name}`,
     emptyPlayers: 'No players registered yet.',
@@ -88,14 +87,15 @@ export const en: LocaleMessages = {
     welcomeHint: 'Next game only.',
     welcomeToggleLabel: 'Play welcome message',
     play: 'Play',
-    pickerTitle: 'Choose your character',
+    pickerTitle: 'Choose your avatar',
+    avatarHint: 'Your avatar is just for display. Your card determines your character.',
     takenBadge: 'Taken',
     selectedBadge: 'Selected',
     information: {
       title: 'About Salem 1692',
       featuresTitle: 'Features',
       features: [
-        'Register 4–12 players with unique Salem characters.',
+        'Register 4–12 players with unique avatars.',
         'Guided Dawn, Day and Night phases with spoken narration.',
         'Runs in the browser on one phone at the center of the table.',
         'Screen wake lock, fullscreen mode and an in-app rules guide.'
@@ -109,7 +109,7 @@ export const en: LocaleMessages = {
         },
         {
           question: 'How many players are supported?',
-          answer: 'It supports 4 to 12 players, each with a unique Salem character.'
+          answer: 'It supports 4 to 12 players, each with a unique avatar.'
         },
         {
           question: 'Which languages are available?',
@@ -245,65 +245,15 @@ export const en: LocaleMessages = {
     witchesWinTitle: 'The witches win!',
     witchesWinMessage: 'Oh, if only you could see your faces! Salem is ours!'
   },
-  characters: {
-    'abigail-williams': {
-      roleHint: 'Accuser',
-      ability: 'Her suspicions ignite the town\'s trials.'
-    },
-    'cotton-mather': {
-      roleHint: 'Preacher',
-      ability: 'His fervor guides the witch hunt in Salem.'
-    },
-    'george-burroughs': {
-      roleHint: 'Former Minister',
-      ability: 'Withstands accusations with steady resolve.'
-    },
-    'giles-corey': {
-      roleHint: 'Farmer',
-      ability: 'Keeps silent even under the greatest pressure.'
-    },
-    'john-proctor': {
-      roleHint: 'Innkeeper',
-      ability: 'Challenges the hysteria with plain speech.'
-    },
-    'martha-corey': {
-      roleHint: 'Devout',
-      ability: 'Questions the evidence without fear of the court.'
-    },
-    'mary-warren': {
-      roleHint: 'Servant',
-      ability: 'Wavers between the truth and peer pressure.'
-    },
-    'rebecca-nurse': {
-      roleHint: 'Matriarch',
-      ability: 'Her reputation commands respect across the village.'
-    },
-    'samuel-parris': {
-      roleHint: 'Reverend',
-      ability: 'Watches every move from the pulpit.'
-    },
-    'sarah-good': {
-      roleHint: 'Wanderer',
-      ability: 'Survives on the margins of idle gossip.'
-    },
-    tituba: {
-      roleHint: 'Healer',
-      ability: 'Knows the secrets whispered by the night.'
-    },
-    'william-phips': {
-      roleHint: 'Governor',
-      ability: 'His authority can sway any verdict.'
-    }
-  },
   errors: {
     lobbyOnlyRegister: 'You can only register players in the lobby.',
     missingPlayerName: 'Enter the player\'s name.',
-    missingCharacter: 'Choose a Salem character.',
+    missingCharacter: 'Choose an avatar.',
     maxPlayersReached: `The maximum is ${String(MAX_PLAYERS)} players.`,
-    invalidCharacter: 'Invalid character.',
-    characterAlreadyTaken: 'That character has already been chosen.',
-    lobbyOnlyChangeCharacter: 'You can only change characters in the lobby.',
-    invalidPlayerOrCharacter: 'Invalid player or character.',
+    invalidCharacter: 'Invalid avatar.',
+    characterAlreadyTaken: 'That avatar has already been chosen.',
+    lobbyOnlyChangeCharacter: 'You can only change avatars in the lobby.',
+    invalidPlayerOrCharacter: 'Invalid player or avatar.',
     playerCountOutOfRange: `Between ${String(MIN_PLAYERS)} and ${String(MAX_PLAYERS)} players are needed to start.`,
     dawnOnlyAfterGathering: 'Dawn can only start after gathering the town.',
     dawnNotActive: 'Dawn is not active.',

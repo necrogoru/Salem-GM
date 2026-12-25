@@ -12,7 +12,6 @@ import {
   SUPPORTED_LOCALES
 } from '@/locales'
 import type { SupportedLocale } from '@/locales/types'
-import { SALEM_CHARACTERS } from '@/data/characters'
 
 const OG_LOCALES = {
   en: 'en_US',
@@ -394,13 +393,21 @@ describe('locale resolution and persistence', () => {
     }
   })
 
-  it('provides complete character details for every supported locale', () => {
+  it('provides localized avatar labels and help without character details', () => {
+    expect(MESSAGES.en.lobby.pickerTitle).toBe('Choose your avatar')
+    expect(MESSAGES.en.lobby.avatarHint).toBe(
+      'Your avatar is just for display. Your card determines your character.'
+    )
     for (const locale of SUPPORTED_LOCALES) {
       const dict = MESSAGES[locale]
-      for (const character of SALEM_CHARACTERS) {
-        expect(dict.characters[character.id].roleHint.length).toBeGreaterThan(0)
-        expect(dict.characters[character.id].ability.length).toBeGreaterThan(0)
-      }
+      expect(dict.common.avatarLabel(1)).toContain('1')
+      expect(dict.common.avatarLabel(12)).toContain('12')
+      expect(dict.common.avatarLabel(1)).not.toBe(dict.common.avatarLabel(2))
+      expect(dict.lobby.pickerTitle.trim().length).toBeGreaterThan(0)
+      expect(dict.lobby.avatarHint.trim().length).toBeGreaterThan(0)
+      expect(dict.lobby.reviewTitle.trim().length).toBeGreaterThan(0)
+      expect(dict.errors.missingCharacter.trim().length).toBeGreaterThan(0)
+      expect('characters' in dict).toBe(false)
     }
   })
 })

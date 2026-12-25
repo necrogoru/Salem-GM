@@ -38,9 +38,13 @@ function selectCharacter(characterId: CharacterId): void {
     size="lg"
     :title="messages.lobby.pickerTitle"
     manage-focus>
+    <p class="character-picker__hint">
+      {{ messages.lobby.avatarHint }}
+    </p>
+
     <ul class="character-picker__grid">
       <li
-        v-for="character in SALEM_CHARACTERS"
+        v-for="(character, index) in SALEM_CHARACTERS"
         :key="character.id"
         class="character-picker__item">
         <button
@@ -59,12 +63,15 @@ function selectCharacter(characterId: CharacterId): void {
           <div class="character-picker__portrait">
             <VillagerSprite
               :character-id="character.id"
-              size="md" />
+              size="md"
+              aria-hidden="true" />
           </div>
 
           <div class="character-picker__info">
             <div class="character-picker__heading">
-              <span class="character-picker__name">{{ character.name }}</span>
+              <span class="character-picker__name">
+                {{ messages.common.avatarLabel(index + 1) }}
+              </span>
 
               <SalBadge
                 v-if="isTaken(character.id)"
@@ -80,12 +87,6 @@ function selectCharacter(characterId: CharacterId): void {
                 {{ messages.lobby.selectedBadge }}
               </SalBadge>
             </div>
-
-            <span class="character-picker__role">{{ messages.characters[character.id].roleHint }}</span>
-
-            <p class="character-picker__ability">
-              {{ messages.characters[character.id].ability }}
-            </p>
           </div>
         </button>
       </li>
@@ -94,6 +95,13 @@ function selectCharacter(characterId: CharacterId): void {
 </template>
 
 <style scoped>
+.character-picker__hint {
+  margin: 0;
+  font-size: var(--sal-font-size-sm);
+  color: var(--sal-text-secondary);
+  line-height: 1.45;
+}
+
 .character-picker__grid {
   list-style: none;
   margin: 0;
@@ -191,19 +199,5 @@ function selectCharacter(characterId: CharacterId): void {
   font-weight: var(--sal-font-weight-bold);
   color: var(--sal-text-primary);
   overflow-wrap: anywhere;
-}
-
-.character-picker__role {
-  font-family: var(--sal-font-mono);
-  font-size: var(--sal-font-size-xs);
-  font-weight: var(--sal-font-weight-medium);
-  color: var(--sal-accent-primary-hover);
-}
-
-.character-picker__ability {
-  margin: 0;
-  font-size: var(--sal-font-size-xs);
-  color: var(--sal-text-secondary);
-  line-height: 1.35;
 }
 </style>
