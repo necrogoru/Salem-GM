@@ -108,8 +108,10 @@ watch(
   (phase, previousPhase) => {
     fateErrorKey.value = null
     if (phase === 'reveal') {
-      // No previous phase means a reload: a resolved fate is never announced again
-      if (previousPhase === undefined && targetPlayer.value && gameStore.nightTargetFate !== null) {
+      // A missing phase or the server-rendered lobby means a restored reveal:
+      // a resolved fate is never announced again.
+      const isRestore = previousPhase === undefined || previousPhase === 'lobby'
+      if (isRestore && targetPlayer.value && gameStore.nightTargetFate !== null) {
         activeCue.value =
           gameStore.nightTargetFate === 'died' ? 'reveal-witch-history' : 'reveal-night'
         return

@@ -1,4 +1,4 @@
-import { onScopeDispose, ref } from 'vue'
+import { onMounted, onScopeDispose, ref } from 'vue'
 import {
   enterFullscreen,
   exitFullscreen,
@@ -7,8 +7,9 @@ import {
 } from '@/services/fullscreenService'
 
 export function useFullscreen() {
-  const isSupported = isFullscreenSupported()
-  const isFullscreen = ref(isFullscreenActive())
+  const isSupported = ref(false)
+  const isFullscreen = ref(false)
+  let listening = false
 
   function syncFullscreen(): void {
     isFullscreen.value = isFullscreenActive()
@@ -23,12 +24,21 @@ export function useFullscreen() {
     syncFullscreen()
   }
 
-  if (typeof document !== 'undefined' && isSupported) {
-    document.addEventListener('fullscreenchange', syncFullscreen)
-    onScopeDispose(() => {
+  onMounted(() => {
+    isFullscreen.value = isFullscreenActive()
+    isSupported.value = isFullscreenSupported()
+    if (isSupported.value && typeof document !== 'undefined') {
+      document.addEventListener('fullscreenchange', syncFullscreen)
+      listening = true
+    }
+  })
+
+  onScopeDispose(() => {
+    if (listening && typeof document !== 'undefined') {
       document.removeEventListener('fullscreenchange', syncFullscreen)
-    })
-  }
+    }
+    listening = false
+  })
 
   return {
     isFullscreen,

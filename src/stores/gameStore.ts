@@ -1,5 +1,5 @@
 import { computed, ref, watch } from 'vue'
-import { defineStore } from 'pinia'
+import { createPinia, defineStore, getActivePinia, type Pinia } from 'pinia'
 import { SALEM_CHARACTERS } from '@/data/characters'
 import type {
   ActionResult,
@@ -13,6 +13,14 @@ import type {
 export const MIN_PLAYERS = 4
 export const MAX_PLAYERS = 12
 export const STORAGE_KEY = 'salem-gm:state:v2'
+
+const deferredRestorePinias = new WeakSet<Pinia>()
+
+export function createGamePinia(options: { deferRestore?: boolean } = {}): Pinia {
+  const pinia = createPinia()
+  if (options.deferRestore) deferredRestorePinias.add(pinia)
+  return pinia
+}
 
 interface PersistedGameState {
   phase: GamePhase
@@ -134,30 +142,54 @@ function clearPersistedState(): void {
 }
 
 export const useGameStore = defineStore('gameStore', () => {
-  const initial = loadPersistedState()
+  const phase = ref<GamePhase>('lobby')
+  const players = ref<Player[]>([])
+  const nightNumber = ref(0)
+  const nightTargetId = ref<string | null>(null)
+  const nightTargetFate = ref<NightTargetFate | null>(null)
 
-  const phase = ref<GamePhase>(initial?.phase ?? 'lobby')
-  const players = ref<Player[]>(initial?.players ?? [])
-  const nightNumber = ref(initial?.nightNumber ?? 0)
-  const nightTargetId = ref<string | null>(initial?.nightTargetId ?? null)
-  const nightTargetFate = ref<NightTargetFate | null>(initial?.nightTargetFate ?? null)
+  let restored = false
+  let persistenceEnabled = false
+  let suppressPersistence = false
 
-  let skipPersist = false
+  function snapshot(): PersistedGameState {
+    return {
+      phase: phase.value,
+      players: players.value,
+      nightNumber: nightNumber.value,
+      nightTargetId: nightTargetId.value,
+      nightTargetFate: nightTargetFate.value
+    }
+  }
+
+  function restore(): boolean {
+    if (restored) return false
+    restored = true
+    const initial = loadPersistedState()
+    if (initial) {
+      phase.value = initial.phase
+      players.value = initial.players
+      nightNumber.value = initial.nightNumber
+      nightTargetId.value = initial.nightTargetId
+      nightTargetFate.value = initial.nightTargetFate
+    }
+    persistenceEnabled = true
+    return initial !== null
+  }
 
   watch(
     [phase, players, nightNumber, nightTargetId, nightTargetFate],
     () => {
-      if (skipPersist) return
-      savePersistedState({
-        phase: phase.value,
-        players: players.value,
-        nightNumber: nightNumber.value,
-        nightTargetId: nightTargetId.value,
-        nightTargetFate: nightTargetFate.value
-      })
+      if (!persistenceEnabled || suppressPersistence) return
+      savePersistedState(snapshot())
     },
     { deep: true, flush: 'sync' }
   )
+
+  const activePinia = getActivePinia()
+  if (!activePinia || !deferredRestorePinias.has(activePinia)) {
+    restore()
+  }
 
   const availableCharacters = computed(() => {
     const takenIds = new Set(players.value.map((player) => player.characterId))
@@ -353,7 +385,7 @@ export const useGameStore = defineStore('gameStore', () => {
   }
 
   function resetGame(): void {
-    skipPersist = true
+    suppressPersistence = true
     try {
       phase.value = 'lobby'
       players.value = []
@@ -362,12 +394,12 @@ export const useGameStore = defineStore('gameStore', () => {
       nightTargetFate.value = null
       clearPersistedState()
     } finally {
-      skipPersist = false
+      suppressPersistence = false
     }
   }
 
   function restartWithPlayers(): void {
-    skipPersist = true
+    suppressPersistence = true
     try {
       phase.value = 'lobby'
       nightNumber.value = 0
@@ -375,15 +407,9 @@ export const useGameStore = defineStore('gameStore', () => {
       nightTargetFate.value = null
       players.value = players.value.map((player) => ({ ...player, alive: true }))
     } finally {
-      skipPersist = false
+      suppressPersistence = false
     }
-    savePersistedState({
-      phase: phase.value,
-      players: players.value,
-      nightNumber: nightNumber.value,
-      nightTargetId: nightTargetId.value,
-      nightTargetFate: nightTargetFate.value
-    })
+    if (persistenceEnabled) savePersistedState(snapshot())
   }
 
   return {
@@ -409,6 +435,7 @@ export const useGameStore = defineStore('gameStore', () => {
     proceedToDay,
     declareVictory,
     resetGame,
-    restartWithPlayers
+    restartWithPlayers,
+    restore
   }
 })

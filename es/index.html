@@ -2,6 +2,19 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8">
+    <script>
+      document.documentElement.classList.add('sal-booting')
+      window.addEventListener(
+        'error',
+        function (event) {
+          var target = event.target
+          if (target && target.tagName === 'SCRIPT' && target.type === 'module' && target.src) {
+            document.documentElement.classList.remove('sal-booting')
+          }
+        },
+        true
+      )
+    </script>
     <link rel="icon" type="image/svg+xml" href="/moon.svg">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta
@@ -61,40 +74,20 @@
     <title>Salem 1692 · Narrador</title>
   </head>
   <body>
-    <div id="app">
-      <main>
-        <h1>Salem 1692 Narrador</h1>
-        <p>
-          Salem 1692 Narrador es un acompañante para el juego de mesa de 4 a 12 jugadores con
-          narración guiada en inglés, español y alemán.
-        </p>
-        <h2>Funciones</h2>
-        <ul>
-          <li>Registra de 4 a 12 jugadores con personajes únicos de Salem.</li>
-          <li>Fases de El Alba, Día y Noche guiadas con narración en voz alta.</li>
-          <li>Funciona en el navegador en un solo teléfono en el centro de la mesa.</li>
-          <li>
-            Mantiene la pantalla activa, con modo de pantalla completa y guía de reglas integrada.
-          </li>
-        </ul>
-        <h2>Preguntas frecuentes</h2>
-        <dl>
-          <dt>¿Qué es Salem 1692 Narrador?</dt>
-          <dd>
-            Es un acompañante en el navegador para el juego de mesa Salem 1692 que guía el registro
-            de jugadores y las fases de El Alba, Día y Noche desde un solo teléfono en la mesa.
-          </dd>
-          <dt>¿Cuántos jugadores admite?</dt>
-          <dd>Admite de 4 a 12 jugadores, cada uno con un personaje único de Salem.</dd>
-          <dt>¿En qué idiomas está disponible?</dt>
-          <dd>
-            La interfaz y la narración guiada están disponibles en inglés, español y alemán.
-          </dd>
-          <dt>¿Necesito instalar una aplicación?</dt>
-          <dd>No. Funciona en un navegador web moderno y no requiere instalación.</dd>
-        </dl>
-      </main>
+    <div
+      id="sal-loading"
+      class="sal-loading"
+      role="status"
+      aria-live="polite">
+      <img
+        class="sal-loading__moon"
+        src="/moon.svg"
+        alt=""
+        width="32"
+        height="32">
+      <p class="sal-loading__label"><!--app-loading--></p>
     </div>
+    <div id="app"><!--app-html--></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

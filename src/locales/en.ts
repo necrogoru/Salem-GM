@@ -10,6 +10,7 @@ export const en: LocaleMessages = {
     documentTitle: 'Salem 1692 · Game Master'
   },
   common: {
+    loading: 'Loading Salem 1692…',
     close: 'Close',
     yes: 'YES',
     no: 'NO',
@@ -89,7 +90,37 @@ export const en: LocaleMessages = {
     play: 'Play',
     pickerTitle: 'Choose your character',
     takenBadge: 'Taken',
-    selectedBadge: 'Selected'
+    selectedBadge: 'Selected',
+    information: {
+      title: 'About Salem 1692',
+      featuresTitle: 'Features',
+      features: [
+        'Register 4–12 players with unique Salem characters.',
+        'Guided Dawn, Day and Night phases with spoken narration.',
+        'Runs in the browser on one phone at the center of the table.',
+        'Screen wake lock, fullscreen mode and an in-app rules guide.'
+      ],
+      faqTitle: 'Frequently asked questions',
+      faqs: [
+        {
+          question: 'What is Salem 1692 Game Master?',
+          answer:
+            'It is a browser companion for the Salem 1692 board game that guides player setup and the Dawn, Day and Night phases from one phone at the table.'
+        },
+        {
+          question: 'How many players are supported?',
+          answer: 'It supports 4 to 12 players, each with a unique Salem character.'
+        },
+        {
+          question: 'Which languages are available?',
+          answer: 'The interface and guided narration are available in English, Spanish and German.'
+        },
+        {
+          question: 'Do I need to install an app?',
+          answer: 'No. It runs in a modern web browser and requires no installation.'
+        }
+      ]
+    }
   },
   guide: {
     title: 'Salem 1692 Guide',

@@ -1,4 +1,4 @@
-import { onScopeDispose, watch, type Ref } from 'vue'
+import { onMounted, onScopeDispose, watch, type Ref } from 'vue'
 import { playSfx } from '@/services/audioService'
 import { useGameStore } from '@/stores/gameStore'
 
@@ -9,6 +9,7 @@ export function useWitchLaughter(muted: Readonly<Ref<boolean>>): void {
   const store = useGameStore()
   let timer: ReturnType<typeof setTimeout> | undefined
   let stopLaugh: (() => void) | undefined
+  let stopWatch: (() => void) | undefined
 
   function schedule(): void {
     const delay = MIN_LAUGH_DELAY_MS + Math.random() * (MAX_LAUGH_DELAY_MS - MIN_LAUGH_DELAY_MS)
@@ -23,14 +24,19 @@ export function useWitchLaughter(muted: Readonly<Ref<boolean>>): void {
     stopLaugh?.()
   }
 
-  watch(
-    () => store.phase === 'day' && !muted.value,
-    (isAudibleDay) => {
-      cancel()
-      if (isAudibleDay) schedule()
-    },
-    { immediate: true }
-  )
+  onMounted(() => {
+    stopWatch = watch(
+      () => store.phase === 'day' && !muted.value,
+      (isAudibleDay) => {
+        cancel()
+        if (isAudibleDay) schedule()
+      },
+      { immediate: true }
+    )
+  })
 
-  onScopeDispose(cancel)
+  onScopeDispose(() => {
+    stopWatch?.()
+    cancel()
+  })
 }

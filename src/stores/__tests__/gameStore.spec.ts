@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { toRaw } from 'vue'
 import { SALEM_CHARACTERS } from '@/data/characters'
-import { STORAGE_KEY, useGameStore } from '@/stores/gameStore'
+import { STORAGE_KEY, createGamePinia, useGameStore } from '@/stores/gameStore'
 import type { CharacterId } from '@/types/game'
 
 function charIdAt(index: number) {
@@ -66,6 +66,10 @@ describe('useGameStore', () => {
   beforeEach(() => {
     localStorage.clear()
     setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   describe('lobby and player registration', () => {
@@ -538,6 +542,52 @@ describe('useGameStore', () => {
       expect(fresh.players).toEqual([])
       expect(fresh.nightNumber).toBe(0)
       expect(fresh.nightTargetId).toBeNull()
+    })
+
+    it('defers restoration, keeps the saved game, and enables persistence only once', () => {
+      const seeded = setupDawnGame()
+      seeded.completeDawn()
+      const savedRaw = localStorage.getItem(STORAGE_KEY)
+      expect(savedRaw).not.toBeNull()
+
+      const getItem = vi.spyOn(Storage.prototype, 'getItem')
+      const setItem = vi.spyOn(Storage.prototype, 'setItem')
+      const pinia = createGamePinia({ deferRestore: true })
+      setActivePinia(pinia)
+      const store = useGameStore(pinia)
+
+      expect(store.phase).toBe('lobby')
+      expect(store.players).toEqual([])
+      expect(getItem).not.toHaveBeenCalled()
+      expect(setItem).not.toHaveBeenCalled()
+
+      expect(store.restore()).toBe(true)
+      expect(store.phase).toBe('day')
+      expect(store.players).toHaveLength(4)
+      expect(localStorage.getItem(STORAGE_KEY)).toBe(savedRaw)
+      expect(setItem).not.toHaveBeenCalled()
+
+      expect(store.restore()).toBe(false)
+      expect(store.phase).toBe('day')
+
+      expect(store.startNight().ok).toBe(true)
+      expect(setItem).toHaveBeenCalled()
+    })
+
+    it('restores invalid saves safely and still enables persistence after restore', () => {
+      localStorage.setItem(STORAGE_KEY, '{broken')
+      const pinia = createGamePinia({ deferRestore: true })
+      setActivePinia(pinia)
+      const deferred = useGameStore(pinia)
+      const setItem = vi.spyOn(Storage.prototype, 'setItem')
+
+      expect(deferred.phase).toBe('lobby')
+      expect(deferred.restore()).toBe(false)
+      expect(deferred.phase).toBe('lobby')
+      expect(deferred.players).toEqual([])
+      expect(setItem).not.toHaveBeenCalled()
+      expect(deferred.addPlayer('Ana', charIdAt(0)).ok).toBe(true)
+      expect(setItem).toHaveBeenCalled()
     })
   })
 })

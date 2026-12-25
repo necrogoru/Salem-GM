@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { initLocale, setLocale, useLocale } from '@/composables/game/useLocale'
+import { createLocaleContext, initLocale, setLocale, useLocale } from '@/composables/game/useLocale'
 import {
   LOCALE_STORAGE_KEY,
   MESSAGES,
@@ -337,6 +337,61 @@ describe('locale resolution and persistence', () => {
     expectDocumentMetadata('es')
     expect(document.head.innerHTML).not.toContain('evil.example')
     expect(document.head.innerHTML).not.toContain('..')
+  })
+
+  it('creates isolated locale contexts without touching the document, URL, storage, or shared state', () => {
+    mockNavigatorLanguages(['en-US'])
+    initLocale()
+    const replaceState = vi.spyOn(window.history, 'replaceState')
+    const originalTitle = document.title
+
+    const es = createLocaleContext('es')
+    const de = createLocaleContext('de')
+
+    expect(es.messages.value.lobby.registrationTitle).toBe('Registro de jugadores')
+    expect(de.messages.value.lobby.registrationTitle).toBe('Spieler anmelden')
+    expect(useLocale().locale.value).toBe('en')
+    expect(document.title).toBe(originalTitle)
+    expect(document.documentElement.lang).toBe('en')
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull()
+    expect(replaceState).not.toHaveBeenCalled()
+  })
+
+  it('initializes from an explicit locale without persisting or resolving preferences', () => {
+    mockNavigatorLanguages(['de-DE'])
+    localStorage.setItem(LOCALE_STORAGE_KEY, 'de')
+    window.history.replaceState(null, '', '/')
+
+    expect(initLocale('es')).toBe('es')
+    expect(useLocale().locale.value).toBe('es')
+    expect(window.location.pathname).toBe('/es/')
+    expect(document.documentElement.lang).toBe('es')
+    expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('de')
+    expectDocumentMetadata('es')
+  })
+
+  it('provides complete lobby information with matching copy counts in every locale', () => {
+    const catalogs = SUPPORTED_LOCALES.map((locale) => MESSAGES[locale].lobby.information)
+
+    for (const info of catalogs) {
+      expect(info.title.trim().length).toBeGreaterThan(0)
+      expect(info.featuresTitle.trim().length).toBeGreaterThan(0)
+      expect(info.faqTitle.trim().length).toBeGreaterThan(0)
+      expect(info.features).toHaveLength(4)
+      expect(info.features.every((item) => item.trim().length > 0)).toBe(true)
+      expect(info.faqs).toHaveLength(4)
+      expect(
+        info.faqs.every(
+          (item) => item.question.trim().length > 0 && item.answer.trim().length > 0
+        )
+      ).toBe(true)
+    }
+
+    const [first, ...rest] = catalogs
+    for (const info of rest) {
+      expect(info.features).toHaveLength(first?.features.length ?? 0)
+      expect(info.faqs).toHaveLength(first?.faqs.length ?? 0)
+    }
   })
 
   it('provides complete character details for every supported locale', () => {

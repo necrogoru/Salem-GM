@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onScopeDispose, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
+import LobbyInformation from '@/components/lobby/LobbyInformation.vue'
 import PlayerRegistration from '@/components/lobby/PlayerRegistration.vue'
 import GameRulesModal from '@/components/lobby/GameRulesModal.vue'
 import GameSettingsDialog from '@/components/lobby/GameSettingsDialog.vue'
@@ -42,6 +43,9 @@ import { useGameStore } from '@/stores/gameStore'
 import type { CharacterId, GamePhase } from '@/types/game'
 
 const store = useGameStore()
+onMounted(() => {
+  store.restore()
+})
 const { messages } = useLocale()
 const { welcomeEnabled } = useWelcomePreference()
 const {
@@ -52,8 +56,8 @@ const {
 
 const muted = ref(isMuted())
 useWitchLaughter(muted)
-const wakeLockActive = ref(isWakeLockActive())
-const wakeLockSupported = isWakeLockSupported()
+const wakeLockActive = ref(false)
+const wakeLockSupported = ref(false)
 
 const isSettingsOpen = ref(false)
 const isRulesOpen = ref(false)
@@ -106,7 +110,7 @@ const phaseTone = computed<'neutral' | 'accent' | 'danger' | 'success' | 'warnin
 
 const wakeLockLabel = computed(() => {
   if (wakeLockActive.value) return messages.value.header.wakeActive
-  if (!wakeLockSupported) return messages.value.header.wakeUnsupported
+  if (!wakeLockSupported.value) return messages.value.header.wakeUnsupported
   return isActiveGameplay.value
     ? messages.value.header.wakeStandard
     : messages.value.header.wakeStandby
@@ -188,39 +192,60 @@ async function focusPanelHeading(): Promise<void> {
   panel.value?.querySelector<HTMLElement>('h2')?.focus()
 }
 
-watch(
-  () => store.phase,
-  (phase, previousPhase) => {
-    const wasActive = previousPhase !== undefined && previousPhase !== 'lobby'
-    const nowActive = phase !== 'lobby'
+function handlePhaseChange(
+  phase: GamePhase,
+  previousPhase: GamePhase | undefined
+): void {
+  const wasActive = previousPhase !== undefined && previousPhase !== 'lobby'
+  const nowActive = phase !== 'lobby'
 
-    if (nowActive && !wasActive) {
-      void requestWakeLock().then(syncWakeLockState)
-    } else if (!nowActive && wasActive) {
-      void releaseWakeLock().then(syncWakeLockState)
-    }
+  if (nowActive && !wasActive) {
+    void requestWakeLock().then(syncWakeLockState)
+  } else if (!nowActive && wasActive) {
+    void releaseWakeLock().then(syncWakeLockState)
+  }
 
-    if (phase === 'gathering' && previousPhase === 'lobby') {
-      isStartTransitionOpen.value = true
-    } else if (phase !== 'gathering') {
-      isStartTransitionOpen.value = false
-    }
+  if (phase === 'gathering' && previousPhase === 'lobby') {
+    isStartTransitionOpen.value = true
+  } else if (phase !== 'gathering') {
+    isStartTransitionOpen.value = false
+  }
 
-    playAmbient(getAmbientTrackForPhase(phase))
+  playAmbient(getAmbientTrackForPhase(phase))
 
-    const sfx = getTransitionSfx(previousPhase, phase)
-    if (sfx) {
-      playSfx(sfx)
-    }
-    if (phase === 'gathering' && previousPhase === 'lobby' && welcomeEnabled.value && !isMuted()) {
-      welcomeEnabled.value = false
-      void playCue('welcome')
-    }
-  },
-  { immediate: true }
-)
+  const sfx = getTransitionSfx(previousPhase, phase)
+  if (sfx) {
+    playSfx(sfx)
+  }
+  if (phase === 'gathering' && previousPhase === 'lobby' && welcomeEnabled.value && !isMuted()) {
+    welcomeEnabled.value = false
+    void playCue('welcome')
+  }
+}
+
+let stopPhaseWatch: (() => void) | undefined
+let effectsStarted = false
+
+function startPhaseEffects(): void {
+  if (effectsStarted) return
+  effectsStarted = true
+  const initialPhase = store.phase
+  playAmbient(getAmbientTrackForPhase(initialPhase))
+  if (initialPhase !== 'lobby') {
+    void requestWakeLock().then(syncWakeLockState)
+  }
+  stopPhaseWatch = watch(() => store.phase, handlePhaseChange)
+}
+
+onMounted(() => {
+  wakeLockSupported.value = isWakeLockSupported()
+  syncWakeLockState()
+  startPhaseEffects()
+})
 
 onScopeDispose(() => {
+  stopPhaseWatch?.()
+  if (!effectsStarted) return
   stopNarration()
   stopAmbient()
   void releaseWakeLock()
@@ -368,10 +393,15 @@ onScopeDispose(() => {
       <div
         ref="panel"
         class="game-master__panel">
-        <PlayerRegistration
+        <div
           v-if="store.phase === 'lobby'"
-          v-model:welcome-enabled="welcomeEnabled"
-          :review="isRestartReview" />
+          class="game-master__lobby">
+          <PlayerRegistration
+            v-model:welcome-enabled="welcomeEnabled"
+            :review="isRestartReview" />
+
+          <LobbyInformation />
+        </div>
 
         <SalCard
           v-else-if="store.phase === 'gathering'"
@@ -632,6 +662,12 @@ onScopeDispose(() => {
 .game-master__stage,
 .game-master__panel {
   min-width: 0;
+}
+
+.game-master__lobby {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sal-space-4);
 }
 
 @media (min-width: 900px) {
