@@ -10,7 +10,7 @@ import { playAmbient, playCue, stopNarration, type AudioCueId } from '@/services
 import { useGameStore } from '@/stores/gameStore'
 import type { CharacterId, GameErrorKey, GamePhase } from '@/types/game'
 
-const CONSTABLE_TIMER_SECONDS = 12
+const CONSTABLE_TIMER_SECONDS = 8
 
 const gameStore = useGameStore()
 const { messages, translateError } = useLocale()
