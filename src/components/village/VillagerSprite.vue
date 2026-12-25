@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import SalBadge from '@/components/sal-ui/SalBadge.vue'
 import { useLocale } from '@/composables/game/useLocale'
-import { SALEM_CHARACTERS } from '@/data/characters'
+import { getAvatarNumber } from '@/data/characters'
 import type { CharacterId } from '@/types/game'
 
 export interface VillagerSpriteProps {
@@ -606,13 +606,7 @@ const props = withDefaults(defineProps<VillagerSpriteProps>(), {
 
 const { messages } = useLocale()
 
-const character = computed(() => {
-  const found = SALEM_CHARACTERS.find((entry) => entry.id === props.characterId)
-  if (!found) {
-    throw new Error(`Unknown Salem character: ${props.characterId}`)
-  }
-  return found
-})
+const avatarNumber = computed(() => getAvatarNumber(props.characterId))
 
 const visual = computed(() => CHARACTER_VISUALS[props.characterId])
 
@@ -660,9 +654,10 @@ const propRects = computed<PixelRect[]>(() => {
 
 const ariaLabel = computed(() => {
   const namePart = props.playerName ? `${props.playerName}, ` : ''
+  const avatarPart = messages.value.common.avatarLabel(avatarNumber.value)
   const statusPart = props.alive ? messages.value.village.spriteAlive : messages.value.village.spriteDead
   const catPart = props.hasBlackCat ? messages.value.village.spriteBlackCatAria : ''
-  return `${namePart}${character.value.name} (${statusPart}${catPart})`
+  return `${namePart}${avatarPart} (${statusPart}${catPart})`
 })
 </script>
 

@@ -2,6 +2,7 @@ import { beforeEach, describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { setLocale } from '@/composables/game/useLocale'
 import { SALEM_CHARACTERS } from '@/data/characters'
+import { MESSAGES } from '@/locales'
 import type { GamePhase, Player } from '@/types/game'
 import VillagerSprite from '@/components/village/VillagerSprite.vue'
 import MiniatureVillage from '@/components/village/MiniatureVillage.vue'
@@ -22,17 +23,21 @@ describe('VillagerSprite', () => {
   it('renders bespoke SVG sprites for all 12 Salem 1692 characters', () => {
     const svgSignatures = new Set<string>()
 
-    for (const character of SALEM_CHARACTERS) {
+    for (const [index, character] of SALEM_CHARACTERS.entries()) {
       const wrapper = mount(VillagerSprite, {
         props: {
           characterId: character.id,
-          playerName: character.name,
+          playerName: 'Jugador',
           alive: true,
           hasBlackCat: false
         }
       })
 
       expect(wrapper.attributes('data-character-id')).toBe(character.id)
+      expect(wrapper.attributes('aria-label')).toBe(
+        `Jugador, ${MESSAGES.es.common.avatarLabel(index + 1)} (vivo)`
+      )
+      expect(wrapper.attributes('aria-label')).not.toContain(character.name)
       const svg = wrapper.find('svg.villager-sprite__svg')
       expect(svg.exists()).toBe(true)
       svgSignatures.add(svg.html())
@@ -54,6 +59,7 @@ describe('VillagerSprite', () => {
     expect(aliveWrapper.classes()).toContain('is-alive')
     expect(aliveWrapper.classes()).not.toContain('is-dead')
     expect(aliveWrapper.attributes('data-alive')).toBe('true')
+    expect(aliveWrapper.attributes('aria-label')).toBe('Ana, Avatar 5 (vivo)')
 
     const deadWrapper = mount(VillagerSprite, {
       props: {
@@ -67,6 +73,8 @@ describe('VillagerSprite', () => {
     expect(deadWrapper.classes()).toContain('is-dead')
     expect(deadWrapper.attributes('data-alive')).toBe('false')
     expect(deadWrapper.text()).toContain('Eliminado')
+    expect(deadWrapper.attributes('aria-label')).toBe('Ana, Avatar 5 (eliminado)')
+    expect(deadWrapper.html()).not.toContain('John Proctor')
     expect(deadWrapper.text()).not.toMatch(/bruja|witch|alguacil|constable/i)
   })
 
@@ -80,6 +88,7 @@ describe('VillagerSprite', () => {
       }
     })
     expect(withoutCat.text()).not.toContain('Gato Negro')
+    expect(withoutCat.attributes('aria-label')).toBe('Luis, Avatar 11 (vivo)')
 
     const withCat = mount(VillagerSprite, {
       props: {
@@ -91,6 +100,7 @@ describe('VillagerSprite', () => {
     })
     expect(withCat.classes()).toContain('has-black-cat')
     expect(withCat.text()).toContain('Gato Negro')
+    expect(withCat.attributes('aria-label')).toBe('Luis, Avatar 11 (vivo, portador del Gato Negro)')
   })
 })
 
@@ -115,6 +125,10 @@ describe('MiniatureVillage', () => {
     const sprites = wrapper.findAllComponents(VillagerSprite)
     expect(sprites).toHaveLength(12)
     expect(sprites.every((sprite) => sprite.classes().includes('is-alive'))).toBe(true)
+    expect(sprites[0]?.attributes('aria-label')).toBe('Jugador 1, Avatar 1 (vivo)')
+    for (const character of SALEM_CHARACTERS) {
+      expect(wrapper.html()).not.toContain(character.name)
+    }
     expect(wrapper.html()).not.toMatch(/bruja|witch|alguacil|constable|gato negro|eliminado/i)
   })
 

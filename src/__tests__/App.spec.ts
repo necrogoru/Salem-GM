@@ -75,6 +75,12 @@ function addFourPlayers() {
   }
 }
 
+function expectNoCharacterNames(text: string): void {
+  for (const character of SALEM_CHARACTERS) {
+    expect(text).not.toContain(character.name)
+  }
+}
+
 function clickReplay(wrapper: VueWrapper) {
   const button = wrapper.findAll('button').find((item) => item.text() === 'Repetir audio')
   if (!button) throw new Error('Missing replay button')
@@ -172,6 +178,66 @@ describe('App', () => {
     window.history.replaceState(null, '', '/')
     vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  it('distinguishes duplicate player names in lobby actions and night targets', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const wrapper = mount(App, { global: { plugins: [pinia] } })
+    await registerPlayer(wrapper, 'Ana', 0)
+    await registerPlayer(wrapper, 'Ana', 1)
+    await registerPlayer(wrapper, 'Beto', 2)
+    await registerPlayer(wrapper, 'Clara', 3)
+
+    const store = useGameStore()
+    const first = store.players[0]
+    const second = store.players[1]
+    if (!first || !second) throw new Error('Missing duplicate-name players')
+    expect(
+      wrapper.find(`[aria-label="Quitar a Ana, ${MESSAGES.es.common.avatarLabel(1)}"]`).exists()
+    ).toBe(true)
+    expect(
+      wrapper.find(`[aria-label="Quitar a Ana, ${MESSAGES.es.common.avatarLabel(2)}"]`).exists()
+    ).toBe(true)
+    const portraits = wrapper.findAll('.player-registration__player [data-character-id]')
+    expect(portraits[0]?.attributes('aria-label')).toContain(MESSAGES.es.common.avatarLabel(1))
+    expect(portraits[1]?.attributes('aria-label')).toContain(MESSAGES.es.common.avatarLabel(2))
+
+    await wrapper.get('[data-testid="play-button"]').trigger('click')
+    await nextTick()
+    await wrapper.get('[data-testid="game-start-transition"]').trigger('click')
+    await nextTick()
+    await wrapper.get('[data-testid="start-dawn-button"]').trigger('click')
+    await nextTick()
+    await wrapper.get('[data-testid="dawn-complete-button"]').trigger('click')
+    await nextTick()
+    await wrapper.get('[data-testid="start-night-button"]').trigger('click')
+    await nextTick()
+
+    const firstTarget = wrapper.get(`[data-testid="night-target-option-${first.id}"]`)
+    const secondTarget = wrapper.get(`[data-testid="night-target-option-${second.id}"]`)
+    expect(firstTarget.text()).toContain('Ana')
+    expect(firstTarget.text()).toContain(MESSAGES.es.common.avatarLabel(1))
+    expect(secondTarget.text()).toContain('Ana')
+    expect(secondTarget.text()).toContain(MESSAGES.es.common.avatarLabel(2))
+
+    await secondTarget.trigger('click')
+    await wrapper.get('[data-testid="night-witches-next"]').trigger('click')
+    await nextTick()
+    store.advanceNightStep()
+    store.advanceNightStep()
+    await nextTick()
+
+    const revealTargetCard = wrapper.get('[data-testid="reveal-target-card"]')
+    expect(revealTargetCard.text()).toContain('Ana')
+    expect(revealTargetCard.text()).toContain(MESSAGES.es.common.avatarLabel(2))
+    expect(revealTargetCard.text()).not.toContain(MESSAGES.es.common.avatarLabel(1))
+    expect(
+      revealTargetCard
+        .get(`[data-character-id="${second.characterId}"]`)
+        .attributes('aria-label')
+    ).toContain(MESSAGES.es.common.avatarLabel(2))
+    wrapper.unmount()
   })
 
   it('uses the same decorative moon in the header and favicon', () => {
@@ -327,6 +393,7 @@ describe('App', () => {
     expect(gatheringCard.text()).toContain('Beto')
     expect(gatheringCard.text()).toContain('Clara')
     expect(gatheringCard.text()).toContain('Diego')
+    expectNoCharacterNames(gatheringCard.text())
 
     audioMocks.playAmbient.mockClear()
     audioMocks.playSfx.mockClear()
@@ -361,11 +428,11 @@ describe('App', () => {
     expect(audioMocks.playSfx).toHaveBeenCalledWith('night')
     expect(audioMocks.playAmbient).toHaveBeenCalledWith('night')
     expect(wrapper.get('[role="dialog"]').text()).toContain('Noche 1 · Brujas')
+    expectNoCharacterNames(wrapper.get('[role="dialog"]').text())
 
     const witchTarget = store.players[2]
-    const witchTargetCharacter = SALEM_CHARACTERS[2]
-    if (!witchTarget || !witchTargetCharacter) {
-      throw new Error('Missing third player or character')
+    if (!witchTarget) {
+      throw new Error('Missing third player')
     }
 
     await wrapper.get(`[data-testid="night-target-option-${witchTarget.id}"]`).trigger('click')
@@ -401,7 +468,7 @@ describe('App', () => {
 
     const revealTargetCard = wrapper.get('[data-testid="reveal-target-card"]')
     expect(revealTargetCard.text()).toContain(witchTarget.name)
-    expect(revealTargetCard.text()).toContain(witchTargetCharacter.name)
+    expectNoCharacterNames(revealTargetCard.text())
     expect(
       revealTargetCard.find(`[data-character-id="${witchTarget.characterId}"]`).exists()
     ).toBe(true)
@@ -474,7 +541,7 @@ describe('App', () => {
     await wrapper.get('[data-testid="restart-review"]').trigger('click')
     expect(store.phase).toBe('lobby')
     expect(store.players).toEqual(roster)
-    expect(wrapper.text()).toContain('Revisa los personajes')
+    expect(wrapper.text()).toContain('Revisa los avatares')
     expect(wrapper.find('form').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -1087,7 +1154,7 @@ describe('App', () => {
     // Leave a draft name and trigger a pending validation error
     await wrapper.get('input').setValue('DraftName')
     await wrapper.get('form').trigger('submit')
-    expect(wrapper.get('[role="alert"]').text()).toBe('Choose a Salem character.')
+    expect(wrapper.get('[role="alert"]').text()).toBe('Choose an avatar.')
 
     // Switch live to German
     setLocale('de')
@@ -1100,9 +1167,13 @@ describe('App', () => {
       `${SITE_URL}/de/`
     )
     expect(wrapper.text()).toContain('Spieler anmelden')
+    expect(wrapper.text()).toContain('Wähle deinen Avatar')
+    expect(wrapper.text()).toContain(
+      'Dein Avatar dient nur zur Anzeige. Deine Karte bestimmt deinen Charakter.'
+    )
     expect(wrapper.get('[data-testid="welcome-toggle"]').text()).toBe('JA')
     expect((wrapper.get('input').element as HTMLInputElement).value).toBe('DraftName')
-    expect(wrapper.get('[role="alert"]').text()).toBe('Wähle einen Salem-Charakter.')
+    expect(wrapper.get('[role="alert"]').text()).toBe('Wähle einen Avatar.')
     expect(store.players[0]?.id).toBe(registeredId)
     expect(wrapper.get('.player-registration__player-name').text()).toBe('<b>Ana</b>')
     expect(wrapper.find('.player-registration__player-name b').exists()).toBe(false)
@@ -1146,7 +1217,7 @@ describe('App', () => {
     await registerPlayer(wrapper, 'Ana', 0)
     await wrapper.get('input').setValue('DraftPlayer')
     await wrapper.get('form').trigger('submit')
-    expect(wrapper.get('[role="alert"]').text()).toBe('Choose a Salem character.')
+    expect(wrapper.get('[role="alert"]').text()).toBe('Choose an avatar.')
 
     await wrapper.get('[data-testid="settings-button"]').trigger('click')
     await flushPromises()
@@ -1177,8 +1248,12 @@ describe('App', () => {
     expect(wrapper.get('[role="dialog"]').text()).toContain('Einstellungen')
     expect(wrapper.get('[data-testid="kofi-support-button"]').text()).toBe('Ko-fi unterstützen')
     expect(wrapper.text()).toContain('Spieler anmelden')
+    expect(wrapper.text()).toContain('Wähle deinen Avatar')
+    expect(wrapper.text()).toContain(
+      'Dein Avatar dient nur zur Anzeige. Deine Karte bestimmt deinen Charakter.'
+    )
     expect((wrapper.get('input').element as HTMLInputElement).value).toBe('DraftPlayer')
-    expect(wrapper.get('[role="alert"]').text()).toBe('Wähle einen Salem-Charakter.')
+    expect(wrapper.get('[role="alert"]').text()).toBe('Wähle einen Avatar.')
     expect(store.players).toHaveLength(1)
     expect(store.players[0]?.name).toBe('Ana')
 

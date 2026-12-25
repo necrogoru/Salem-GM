@@ -17,7 +17,6 @@ import MiniatureVillage from '@/components/village/MiniatureVillage.vue'
 import VictoryDialog from '@/components/village/VictoryDialog.vue'
 import VictoryResult from '@/components/village/VictoryResult.vue'
 import VillagerSprite from '@/components/village/VillagerSprite.vue'
-import { SALEM_CHARACTERS } from '@/data/characters'
 import { useFullscreen } from '@/composables/game/useFullscreen'
 import { useLocale } from '@/composables/game/useLocale'
 import { useWelcomePreference } from '@/composables/game/useWelcomePreference'
@@ -40,7 +39,7 @@ import {
   requestWakeLock
 } from '@/services/wakeLockService'
 import { useGameStore } from '@/stores/gameStore'
-import type { CharacterId, GamePhase } from '@/types/game'
+import type { GamePhase } from '@/types/game'
 
 const store = useGameStore()
 onMounted(() => {
@@ -117,10 +116,6 @@ const wakeLockLabel = computed(() => {
 })
 
 const wakeLockTone = computed(() => (wakeLockActive.value ? 'success' : 'neutral'))
-
-function getCharacterName(characterId: CharacterId): string {
-  return SALEM_CHARACTERS.find((character) => character.id === characterId)?.name ?? characterId
-}
 
 function getAmbientTrackForPhase(phase: GamePhase): AmbientTrackId {
   if (phase === 'gathering') return 'welcome'
@@ -435,10 +430,6 @@ onScopeDispose(() => {
 
                 <div class="game-master__roster-info">
                   <span class="game-master__roster-name">{{ player.name }}</span>
-
-                  <span class="game-master__roster-character">
-                    {{ getCharacterName(player.characterId) }}
-                  </span>
                 </div>
               </li>
             </ul>
@@ -738,12 +729,6 @@ onScopeDispose(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.game-master__roster-character {
-  font-family: var(--sal-font-mono);
-  font-size: var(--sal-font-size-xs);
-  color: var(--sal-text-secondary);
 }
 
 .game-master__hint {

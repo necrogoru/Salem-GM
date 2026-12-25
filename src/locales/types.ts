@@ -1,13 +1,8 @@
-import type { CharacterId, GameErrorKey } from '@/types/game'
+import type { GameErrorKey } from '@/types/game'
 
 export type SupportedLocale = 'en' | 'de' | 'es'
 
 export type GuideSegment = string | { text: string; tone: 'strong' | 'em' }
-
-export interface CharacterLocaleDetail {
-  roleHint: string
-  ability: string
-}
 
 export interface LocaleMessages {
   app: {
@@ -21,6 +16,7 @@ export interface LocaleMessages {
     close: string
     yes: string
     no: string
+    avatarLabel: (number: number) => string
     playersCount: (count: number) => string
     playersProgress: (count: number, max: number) => string
   }
@@ -81,11 +77,9 @@ export interface LocaleMessages {
     reviewHint: string
     playerNameLabel: string
     playerNamePlaceholder: string
-    selectedCharacter: (name: string) => string
-    chooseCharacter: string
     addPlayer: string
     change: string
-    changeCharacterAria: (name: string) => string
+    changeAvatarAria: (name: string) => string
     remove: string
     removePlayerAria: (name: string) => string
     emptyPlayers: string
@@ -95,6 +89,7 @@ export interface LocaleMessages {
     welcomeToggleLabel: string
     play: string
     pickerTitle: string
+    avatarHint: string
     takenBadge: string
     selectedBadge: string
     information: {
@@ -176,6 +171,5 @@ export interface LocaleMessages {
     witchesWinTitle: string
     witchesWinMessage: string
   }
-  characters: Record<CharacterId, CharacterLocaleDetail>
   errors: Record<GameErrorKey, string>
 }
