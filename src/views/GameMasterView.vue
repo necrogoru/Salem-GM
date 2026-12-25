@@ -16,7 +16,6 @@ import IsometricSalemBackdrop from '@/components/village/IsometricSalemBackdrop.
 import MiniatureVillage from '@/components/village/MiniatureVillage.vue'
 import VictoryDialog from '@/components/village/VictoryDialog.vue'
 import VictoryResult from '@/components/village/VictoryResult.vue'
-import VillagerSprite from '@/components/village/VillagerSprite.vue'
 import { useFullscreen } from '@/composables/game/useFullscreen'
 import { useLocale } from '@/composables/game/useLocale'
 import { useWelcomePreference } from '@/composables/game/useWelcomePreference'
@@ -383,6 +382,16 @@ onScopeDispose(() => {
         <MiniatureVillage
           :players="store.players"
           :phase="store.phase" />
+
+        <div
+          v-if="store.phase === 'gathering'"
+          class="game-master__stage-count">
+          <SalBadge
+            tone="accent"
+            data-testid="village-players-count">
+            {{ messages.common.playersCount(store.players.length) }}
+          </SalBadge>
+        </div>
       </div>
 
       <div
@@ -403,36 +412,15 @@ onScopeDispose(() => {
           variant="elevated"
           data-testid="gathering-card">
           <template #header>
-            <div class="game-master__day-header">
-              <h2 class="game-master__section-title">
-                {{ messages.gameMaster.gatheringTitle }}
-              </h2>
-
-              <SalBadge tone="accent">
-                {{ messages.common.playersCount(store.players.length) }}
-              </SalBadge>
-            </div>
+            <h2 class="game-master__section-title">
+              {{ messages.gameMaster.gatheringTitle }}
+            </h2>
           </template>
 
           <div class="game-master__gathering-body">
             <p class="game-master__hint">
               {{ messages.gameMaster.gatheringHint }}
             </p>
-
-            <ul class="game-master__roster">
-              <li
-                v-for="player in store.players"
-                :key="player.id"
-                class="game-master__roster-item">
-                <VillagerSprite
-                  :character-id="player.characterId"
-                  size="sm" />
-
-                <div class="game-master__roster-info">
-                  <span class="game-master__roster-name">{{ player.name }}</span>
-                </div>
-              </li>
-            </ul>
 
             <SalButton
               variant="primary"
@@ -655,6 +643,17 @@ onScopeDispose(() => {
   min-width: 0;
 }
 
+.game-master__stage {
+  position: relative;
+}
+
+.game-master__stage-count {
+  position: absolute;
+  top: var(--sal-space-2);
+  left: var(--sal-space-2);
+  z-index: 2;
+}
+
 .game-master__lobby {
   display: flex;
   flex-direction: column;
@@ -692,43 +691,6 @@ onScopeDispose(() => {
   display: flex;
   flex-direction: column;
   gap: var(--sal-space-4);
-}
-
-.game-master__roster {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: var(--sal-space-2);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.game-master__roster-item {
-  display: flex;
-  align-items: center;
-  gap: var(--sal-space-3);
-  padding: var(--sal-space-2) var(--sal-space-3);
-  border: var(--sal-border-width-thin) solid var(--sal-border-hud);
-  border-radius: var(--sal-radius-sm);
-  background-color: var(--sal-surface-panel);
-  box-shadow: var(--sal-shadow-bevel);
-  min-width: 0;
-}
-
-.game-master__roster-info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sal-space-1);
-  min-width: 0;
-}
-
-.game-master__roster-name {
-  font-size: var(--sal-font-size-md);
-  font-weight: var(--sal-font-weight-semibold);
-  color: var(--sal-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .game-master__hint {

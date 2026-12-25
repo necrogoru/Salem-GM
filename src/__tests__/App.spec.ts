@@ -387,12 +387,30 @@ describe('App', () => {
     await nextTick()
     expect(wrapper.find('[data-testid="game-start-transition"]').exists()).toBe(false)
 
-    // Gathering roster and Iniciar El Alba button
+    // Gathering village roster and Iniciar El Alba button
     const gatheringCard = wrapper.get('[data-testid="gathering-card"]')
-    expect(gatheringCard.text()).toContain('Ana')
-    expect(gatheringCard.text()).toContain('Beto')
-    expect(gatheringCard.text()).toContain('Clara')
-    expect(gatheringCard.text()).toContain('Diego')
+    const stage = wrapper.get('.game-master__stage')
+    const village = stage.get('.miniature-village')
+    for (const name of ['Ana', 'Beto', 'Clara', 'Diego']) {
+      expect(gatheringCard.text()).not.toContain(name)
+      expect(village.text()).toContain(name)
+    }
+    expect(village.findAll('.villager-sprite__name').map((node) => node.text())).toEqual([
+      'Ana',
+      'Beto',
+      'Clara',
+      'Diego'
+    ])
+    expect(gatheringCard.find('ul').exists()).toBe(false)
+    expect(gatheringCard.find('.villager-sprite').exists()).toBe(false)
+    expect(gatheringCard.get('.game-master__hint').text()).toBe(
+      MESSAGES.es.gameMaster.gatheringHint
+    )
+    expect(stage.get('[data-testid="village-players-count"]').text()).toBe(
+      MESSAGES.es.common.playersCount(4)
+    )
+    expect(gatheringCard.find('[data-testid="village-players-count"]').exists()).toBe(false)
+    expect(gatheringCard.text()).not.toContain(MESSAGES.es.common.playersCount(4))
     expectNoCharacterNames(gatheringCard.text())
 
     audioMocks.playAmbient.mockClear()
@@ -401,6 +419,7 @@ describe('App', () => {
     await nextTick()
 
     expect(store.phase).toBe('dawn')
+    expect(wrapper.find('[data-testid="village-players-count"]').exists()).toBe(false)
     expect(audioMocks.playSfx).toHaveBeenCalledWith('dawn')
     expect(audioMocks.playAmbient).toHaveBeenCalledWith('night')
     expect(audioMocks.playCue).toHaveBeenCalledWith('dawn-witches')
@@ -413,6 +432,7 @@ describe('App', () => {
     await nextTick()
 
     expect(store.phase).toBe('day')
+    expect(wrapper.find('[data-testid="village-players-count"]').exists()).toBe(false)
     expect(audioMocks.playSfx).toHaveBeenCalledWith('day')
     expect(audioMocks.playAmbient).toHaveBeenCalledWith('day')
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
