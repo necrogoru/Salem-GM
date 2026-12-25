@@ -2,6 +2,19 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8">
+    <script>
+      document.documentElement.classList.add('sal-booting')
+      window.addEventListener(
+        'error',
+        function (event) {
+          var target = event.target
+          if (target && target.tagName === 'SCRIPT' && target.type === 'module' && target.src) {
+            document.documentElement.classList.remove('sal-booting')
+          }
+        },
+        true
+      )
+    </script>
     <link rel="icon" type="image/svg+xml" href="/moon.svg">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta
@@ -61,42 +74,20 @@
     <title>Salem 1692 · Spielleiter</title>
   </head>
   <body>
-    <div id="app">
-      <main>
-        <h1>Salem 1692 Spielleiter</h1>
-        <p>
-          Salem 1692 Spielleiter ist ein Begleiter für das Brettspiel für 4–12 Spieler mit
-          geführter Erzählung auf Englisch, Spanisch und Deutsch.
-        </p>
-        <h2>Funktionen</h2>
-        <ul>
-          <li>4–12 Spieler mit einzigartigen Salem-Charakteren anmelden.</li>
-          <li>Geführte Phasen Morgengrauen, Tag und Nacht mit gesprochener Erzählung.</li>
-          <li>Läuft im Browser auf einem Smartphone in der Tischmitte.</li>
-          <li>Hält den Bildschirm aktiv, mit Vollbildmodus und integrierter Anleitung.</li>
-        </ul>
-        <h2>Häufige Fragen</h2>
-        <dl>
-          <dt>Was ist Salem 1692 Spielleiter?</dt>
-          <dd>
-            Salem 1692 Spielleiter ist ein Browser-Begleiter für das Brettspiel Salem 1692, der die
-            Spieleranmeldung und die Phasen Morgengrauen, Tag und Nacht von einem Smartphone am
-            Tisch aus anleitet.
-          </dd>
-          <dt>Wie viele Spieler werden unterstützt?</dt>
-          <dd>
-            Unterstützt werden 4 bis 12 Spieler, jeder mit einem einzigartigen Salem-Charakter.
-          </dd>
-          <dt>In welchen Sprachen ist die App verfügbar?</dt>
-          <dd>
-            Benutzeroberfläche und geführte Erzählung sind auf Englisch, Spanisch und Deutsch
-            verfügbar.
-          </dd>
-          <dt>Muss ich eine App installieren?</dt>
-          <dd>Nein. Die App läuft in einem modernen Webbrowser und erfordert keine Installation.</dd>
-        </dl>
-      </main>
+    <div
+      id="sal-loading"
+      class="sal-loading"
+      role="status"
+      aria-live="polite">
+      <img
+        class="sal-loading__moon"
+        src="/moon.svg"
+        alt=""
+        width="32"
+        height="32">
+      <p class="sal-loading__label"><!--app-loading--></p>
     </div>
+    <div id="app"><!--app-html--></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

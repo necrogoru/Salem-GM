@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { MESSAGES, pathForLocale, SITE_URL, SUPPORTED_LOCALES } from '@/locales'
 import type { SupportedLocale } from '@/locales/types'
+import { renderPages } from '@/render'
 
 const OG_LOCALES: { [L in SupportedLocale]: string } = {
   en: 'en_US',
@@ -18,100 +19,6 @@ const PAGE_FILES: { [L in SupportedLocale]: string } = {
 const HREFLANG_ORDER = ['en', 'es', 'de'] as const
 const SHARE_URL = `${SITE_URL}/og-image.png`
 const parser = new DOMParser()
-
-const PAGE_COPY: {
-  [L in SupportedLocale]: {
-    featuresTitle: string
-    features: string[]
-    faqTitle: string
-    faqs: [string, string][]
-  }
-} = {
-  en: {
-    featuresTitle: 'Features',
-    features: [
-      'Register 4–12 players with unique Salem characters.',
-      'Guided Dawn, Day and Night phases with spoken narration.',
-      'Runs in the browser on one phone at the center of the table.',
-      'Screen wake lock, fullscreen mode and an in-app rules guide.'
-    ],
-    faqTitle: 'Frequently asked questions',
-    faqs: [
-      [
-        'What is Salem 1692 Game Master?',
-        'It is a browser companion for the Salem 1692 board game that guides player setup and the Dawn, Day and Night phases from one phone at the table.'
-      ],
-      [
-        'How many players are supported?',
-        'It supports 4 to 12 players, each with a unique Salem character.'
-      ],
-      [
-        'Which languages are available?',
-        'The interface and guided narration are available in English, Spanish and German.'
-      ],
-      [
-        'Do I need to install an app?',
-        'No. It runs in a modern web browser and requires no installation.'
-      ]
-    ]
-  },
-  es: {
-    featuresTitle: 'Funciones',
-    features: [
-      'Registra de 4 a 12 jugadores con personajes únicos de Salem.',
-      'Fases de El Alba, Día y Noche guiadas con narración en voz alta.',
-      'Funciona en el navegador en un solo teléfono en el centro de la mesa.',
-      'Mantiene la pantalla activa, con modo de pantalla completa y guía de reglas integrada.'
-    ],
-    faqTitle: 'Preguntas frecuentes',
-    faqs: [
-      [
-        '¿Qué es Salem 1692 Narrador?',
-        'Es un acompañante en el navegador para el juego de mesa Salem 1692 que guía el registro de jugadores y las fases de El Alba, Día y Noche desde un solo teléfono en la mesa.'
-      ],
-      [
-        '¿Cuántos jugadores admite?',
-        'Admite de 4 a 12 jugadores, cada uno con un personaje único de Salem.'
-      ],
-      [
-        '¿En qué idiomas está disponible?',
-        'La interfaz y la narración guiada están disponibles en inglés, español y alemán.'
-      ],
-      [
-        '¿Necesito instalar una aplicación?',
-        'No. Funciona en un navegador web moderno y no requiere instalación.'
-      ]
-    ]
-  },
-  de: {
-    featuresTitle: 'Funktionen',
-    features: [
-      '4–12 Spieler mit einzigartigen Salem-Charakteren anmelden.',
-      'Geführte Phasen Morgengrauen, Tag und Nacht mit gesprochener Erzählung.',
-      'Läuft im Browser auf einem Smartphone in der Tischmitte.',
-      'Hält den Bildschirm aktiv, mit Vollbildmodus und integrierter Anleitung.'
-    ],
-    faqTitle: 'Häufige Fragen',
-    faqs: [
-      [
-        'Was ist Salem 1692 Spielleiter?',
-        'Salem 1692 Spielleiter ist ein Browser-Begleiter für das Brettspiel Salem 1692, der die Spieleranmeldung und die Phasen Morgengrauen, Tag und Nacht von einem Smartphone am Tisch aus anleitet.'
-      ],
-      [
-        'Wie viele Spieler werden unterstützt?',
-        'Unterstützt werden 4 bis 12 Spieler, jeder mit einem einzigartigen Salem-Charakter.'
-      ],
-      [
-        'In welchen Sprachen ist die App verfügbar?',
-        'Benutzeroberfläche und geführte Erzählung sind auf Englisch, Spanisch und Deutsch verfügbar.'
-      ],
-      [
-        'Muss ich eine App installieren?',
-        'Nein. Die App läuft in einem modernen Webbrowser und erfordert keine Installation.'
-      ]
-    ]
-  }
-}
 
 function parsePage(file: string): Document {
   return parser.parseFromString(readFileSync(file, 'utf8'), 'text/html')
@@ -217,34 +124,31 @@ describe.each(SUPPORTED_LOCALES)('localized discovery page: %s', (locale) => {
     expect(JSON.parse(scripts[0]?.textContent ?? 'null')).toEqual(expectedJsonLd(locale))
   })
 
-  it('renders localized summary, features and FAQ in #app before Vue mounts', () => {
-    const copy = PAGE_COPY[locale]
-    const main = page.body.querySelector('#app main')
-    expect(main).not.toBeNull()
-    expect(Array.from(main?.children ?? [], (child) => child.tagName)).toEqual([
-      'H1',
-      'P',
-      'H2',
-      'UL',
-      'H2',
-      'DL'
-    ])
+  it('renders the localized lobby with summary, features and FAQ in emitted markup', async () => {
+    const emitted = (await renderPages()).find((item) => item.locale === locale)
+    if (!emitted) throw new Error(`Missing emitted page for ${locale}`)
+    const emittedPage = parser.parseFromString(
+      `<div id="app">${emitted.html}</div>`,
+      'text/html'
+    )
+    const appRoot = emittedPage.body.querySelector('#app')
+    const copy = MESSAGES[locale].lobby.information
+    const details = appRoot?.querySelector('details')
 
-    const heading = main?.querySelector('h1')
-    expect(text(heading)).toBe(app.name)
-    expect(text(heading?.nextElementSibling)).toBe(app.description)
+    expect(appRoot?.querySelector('main')).not.toBeNull()
+    expect(appRoot?.querySelectorAll('form input').length).toBeGreaterThan(0)
+    expect(details).not.toBeNull()
+    expect(details?.hasAttribute('open')).toBe(false)
+    expect(text(details?.querySelector('summary'))).toBe(copy.title)
+    expect(text(details?.querySelector('p'))).toBe(app.description)
 
-    const sections = main?.querySelectorAll(':scope > h2') ?? []
-    expect(Array.from(sections, text)).toEqual([copy.featuresTitle, copy.faqTitle])
-
-    const features = main?.querySelectorAll('ul > li') ?? []
+    const features = details?.querySelectorAll('ul > li') ?? []
     expect(Array.from(features, text)).toEqual(copy.features)
 
-    const faq = main?.querySelector('dl')
-    const questions = Array.from(faq?.querySelectorAll('dt') ?? [], text)
-    const answers = Array.from(faq?.querySelectorAll('dd') ?? [], text)
-    expect(questions).toEqual(copy.faqs.map(([question]) => question))
-    expect(answers).toEqual(copy.faqs.map(([, answer]) => answer))
+    const questions = Array.from(details?.querySelectorAll('dt') ?? [], text)
+    const answers = Array.from(details?.querySelectorAll('dd') ?? [], text)
+    expect(questions).toEqual(copy.faqs.map((item) => item.question))
+    expect(answers).toEqual(copy.faqs.map((item) => item.answer))
   })
 })
 

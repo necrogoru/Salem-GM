@@ -10,6 +10,7 @@ export const es: LocaleMessages = {
     documentTitle: 'Salem 1692 · Narrador'
   },
   common: {
+    loading: 'Cargando Salem 1692…',
     close: 'Cerrar',
     yes: 'SÍ',
     no: 'NO',
@@ -89,7 +90,38 @@ export const es: LocaleMessages = {
     play: 'Jugar',
     pickerTitle: 'Elige tu personaje',
     takenBadge: 'Elegido',
-    selectedBadge: 'Seleccionado'
+    selectedBadge: 'Seleccionado',
+    information: {
+      title: 'Acerca de Salem 1692',
+      featuresTitle: 'Funciones',
+      features: [
+        'Registra de 4 a 12 jugadores con personajes únicos de Salem.',
+        'Fases de El Alba, Día y Noche guiadas con narración en voz alta.',
+        'Funciona en el navegador en un solo teléfono en el centro de la mesa.',
+        'Mantiene la pantalla activa, con modo de pantalla completa y guía de reglas integrada.'
+      ],
+      faqTitle: 'Preguntas frecuentes',
+      faqs: [
+        {
+          question: '¿Qué es Salem 1692 Narrador?',
+          answer:
+            'Es un acompañante en el navegador para el juego de mesa Salem 1692 que guía el registro de jugadores y las fases de El Alba, Día y Noche desde un solo teléfono en la mesa.'
+        },
+        {
+          question: '¿Cuántos jugadores admite?',
+          answer: 'Admite de 4 a 12 jugadores, cada uno con un personaje único de Salem.'
+        },
+        {
+          question: '¿En qué idiomas está disponible?',
+          answer:
+            'La interfaz y la narración guiada están disponibles en inglés, español y alemán.'
+        },
+        {
+          question: '¿Necesito instalar una aplicación?',
+          answer: 'No. Funciona en un navegador web moderno y no requiere instalación.'
+        }
+      ]
+    }
   },
   guide: {
     title: 'Guía de Salem 1692',

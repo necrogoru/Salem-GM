@@ -1,0 +1,47 @@
+.sal-loading {
+  display: none;
+}
+
+html.sal-booting #app {
+  visibility: hidden;
+}
+
+html.sal-booting .sal-loading {
+  position: fixed;
+  inset: 0;
+  z-index: var(--sal-z-modal);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sal-space-4);
+  padding: var(--sal-space-5);
+  background-color: var(--sal-bg-night);
+  color: var(--sal-text-primary);
+  text-align: center;
+}
+
+.sal-loading__moon {
+  width: var(--sal-space-8);
+  height: var(--sal-space-8);
+  animation: sal-loading-pulse 1.6s ease-in-out infinite;
+}
+
+.sal-loading__label {
+  margin: 0;
+  font-family: var(--sal-font-display);
+  font-size: var(--sal-font-size-lg);
+  font-weight: var(--sal-font-weight-bold);
+  letter-spacing: var(--sal-tracking-tight);
+}
+
+@keyframes sal-loading-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}

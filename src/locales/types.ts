@@ -17,6 +17,7 @@ export interface LocaleMessages {
     documentTitle: string
   }
   common: {
+    loading: string
     close: string
     yes: string
     no: string
@@ -96,6 +97,13 @@ export interface LocaleMessages {
     pickerTitle: string
     takenBadge: string
     selectedBadge: string
+    information: {
+      title: string
+      featuresTitle: string
+      features: readonly string[]
+      faqTitle: string
+      faqs: readonly { question: string; answer: string }[]
+    }
   }
   guide: {
     title: string

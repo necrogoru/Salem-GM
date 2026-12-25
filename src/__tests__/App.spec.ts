@@ -5,9 +5,9 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import App from '@/App.vue'
 import { initLocale, setLocale } from '@/composables/game/useLocale'
-import { SITE_URL } from '@/locales'
+import { MESSAGES, SITE_URL } from '@/locales'
 import { SALEM_CHARACTERS } from '@/data/characters'
-import { STORAGE_KEY, useGameStore } from '@/stores/gameStore'
+import { STORAGE_KEY, createGamePinia, useGameStore } from '@/stores/gameStore'
 
 const audioMocks = vi.hoisted(() => ({
   playCue: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
@@ -203,6 +203,67 @@ describe('App', () => {
 
     await registerPlayer(wrapper, 'Ana', 0)
     expect(wrapper.find(selector).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps localized information in a collapsed disclosure after registration and removes it during play', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const wrapper = mount(App, {
+      attachTo: document.body,
+      global: { plugins: [pinia] }
+    })
+    const info = MESSAGES.es.lobby.information
+    const details = wrapper.get<HTMLDetailsElement>('[data-testid="lobby-information"]')
+
+    expect(details.element.tagName).toBe('DETAILS')
+    expect(details.element.open).toBe(false)
+    expect(
+      wrapper.get('.player-registration').element.compareDocumentPosition(details.element) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+
+    const summary = details.get<HTMLElement>('summary')
+    expect(summary.text()).toBe(info.title)
+    expect(details.text()).toContain(MESSAGES.es.app.description)
+    expect(details.findAll('li').map((item) => item.text())).toEqual(info.features)
+    expect(details.findAll('dt').map((item) => item.text())).toEqual(
+      info.faqs.map((item) => item.question)
+    )
+    expect(details.findAll('dd').map((item) => item.text())).toEqual(
+      info.faqs.map((item) => item.answer)
+    )
+
+    summary.element.focus()
+    expect(document.activeElement).toBe(summary.element)
+    await summary.trigger('click')
+    expect(details.element.open).toBe(true)
+
+    setLocale('de')
+    await nextTick()
+    const deInfo = MESSAGES.de.lobby.information
+    expect(summary.text()).toBe(deInfo.title)
+    expect(details.text()).toContain(MESSAGES.de.app.description)
+    expect(details.findAll('li').map((item) => item.text())).toEqual(deInfo.features)
+    expect(details.findAll('dt').map((item) => item.text())).toEqual(
+      deInfo.faqs.map((item) => item.question)
+    )
+    expect(details.element.open).toBe(true)
+
+    addFourPlayers()
+    const store = useGameStore(pinia)
+    store.startGame()
+    await nextTick()
+    expect(wrapper.find('[data-testid="lobby-information"]').exists()).toBe(false)
+    store.startDawn()
+    store.completeDawn()
+    await nextTick()
+    expect(wrapper.find('[data-testid="lobby-information"]').exists()).toBe(false)
+    store.resetGame()
+    await nextTick()
+    expect(wrapper.get<HTMLDetailsElement>('[data-testid="lobby-information"]').element.open).toBe(
+      false
+    )
     wrapper.unmount()
   })
 
@@ -734,6 +795,68 @@ describe('App', () => {
     wrapper.unmount()
   })
 
+  it('restores a deferred save once on mount without cues or storage writes', async () => {
+    const seedPinia = createPinia()
+    setActivePinia(seedPinia)
+    const seed = useGameStore()
+    addFourPlayers()
+    seed.startGame()
+    seed.startDawn()
+    seed.completeDawn()
+    expect(seed.phase).toBe('day')
+    vi.clearAllMocks()
+    wakeLockMocks.isWakeLockActive.mockReturnValue(false)
+    audioMocks.isMuted.mockReturnValue(false)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+
+    const pinia = createGamePinia({ deferRestore: true })
+    setActivePinia(pinia)
+    const wrapper = mount(App, { global: { plugins: [pinia] } })
+    const store = useGameStore(pinia)
+
+    expect(store.phase).toBe('day')
+    expect(store.players).toHaveLength(4)
+    expect(store.restore()).toBe(false)
+    expect(setItem).not.toHaveBeenCalled()
+    expect(audioMocks.playSfx).not.toHaveBeenCalled()
+    expect(audioMocks.playCue).not.toHaveBeenCalled()
+    expect(audioMocks.playAmbient).toHaveBeenCalledExactlyOnceWith('day')
+    expect(wakeLockMocks.requestWakeLock).toHaveBeenCalledTimes(1)
+
+    await nextTick()
+    expect(wrapper.find('[data-testid="start-night-button"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="game-start-transition"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('restores a gathering save without replaying start cues or welcome', async () => {
+    const seedPinia = createPinia()
+    setActivePinia(seedPinia)
+    const seed = useGameStore()
+    addFourPlayers()
+    seed.startGame()
+    vi.clearAllMocks()
+    wakeLockMocks.isWakeLockActive.mockReturnValue(false)
+    audioMocks.isMuted.mockReturnValue(false)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+
+    const pinia = createGamePinia({ deferRestore: true })
+    setActivePinia(pinia)
+    const wrapper = mount(App, { global: { plugins: [pinia] } })
+    const store = useGameStore(pinia)
+
+    expect(store.phase).toBe('gathering')
+    expect(audioMocks.playCue).not.toHaveBeenCalled()
+    expect(audioMocks.playSfx).not.toHaveBeenCalled()
+    expect(audioMocks.playAmbient).toHaveBeenCalledExactlyOnceWith('welcome')
+    expect(setItem).not.toHaveBeenCalled()
+
+    await nextTick()
+    expect(wrapper.find('[data-testid="gathering-card"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="game-start-transition"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('opens the Salem 1692 rules guide from the settings dialog', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
@@ -796,6 +919,7 @@ describe('App', () => {
     expect(reloaded.get('[data-testid="welcome-toggle"]').attributes('aria-pressed')).toBe('false')
     reloaded.unmount()
     const restored = mount(App, { global: { plugins: [pinia] } })
+    await nextTick()
     expect(restored.get('[data-testid="welcome-toggle"]').attributes('aria-pressed')).toBe('false')
     for (let index = 0; index < 4; index++) {
       const character = SALEM_CHARACTERS[index]
@@ -864,6 +988,7 @@ describe('App', () => {
       const pinia = createPinia()
       setActivePinia(pinia)
       const wrapper = mount(App, { global: { plugins: [pinia] } })
+      await nextTick()
       const button = () => wrapper.get('[data-testid="fullscreen-toggle"]')
 
       expect(button().attributes('aria-pressed')).toBe('false')
@@ -895,13 +1020,47 @@ describe('App', () => {
     }
   })
 
-  it('hides the fullscreen button when the Fullscreen API is unsupported', () => {
+  it('attaches browser effects on mount and cleans them up without duplicates', async () => {
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true })
+    Object.defineProperty(document.documentElement, 'requestFullscreen', {
+      configurable: true,
+      value: vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+    })
+
+    try {
+      const add = vi.spyOn(document, 'addEventListener')
+      const remove = vi.spyOn(document, 'removeEventListener')
+      const pinia = createPinia()
+      setActivePinia(pinia)
+
+      const wrapper = mount(App, { global: { plugins: [pinia] } })
+      await nextTick()
+      expect(add.mock.calls.filter(([type]) => type === 'fullscreenchange')).toHaveLength(1)
+      wrapper.unmount()
+      expect(remove.mock.calls.filter(([type]) => type === 'fullscreenchange')).toHaveLength(1)
+      expect(audioMocks.stopNarration).toHaveBeenCalled()
+      expect(audioMocks.stopAmbient).toHaveBeenCalled()
+      expect(wakeLockMocks.releaseWakeLock).toHaveBeenCalled()
+
+      const remounted = mount(App, { global: { plugins: [pinia] } })
+      await nextTick()
+      expect(add.mock.calls.filter(([type]) => type === 'fullscreenchange')).toHaveLength(2)
+      remounted.unmount()
+      expect(remove.mock.calls.filter(([type]) => type === 'fullscreenchange')).toHaveLength(2)
+    } finally {
+      Reflect.deleteProperty(document, 'fullscreenEnabled')
+      Reflect.deleteProperty(document.documentElement, 'requestFullscreen')
+    }
+  })
+
+  it('hides the fullscreen button when the Fullscreen API is unsupported', async () => {
     Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: false })
 
     try {
       const pinia = createPinia()
       setActivePinia(pinia)
       const wrapper = mount(App, { global: { plugins: [pinia] } })
+      await nextTick()
       expect(wrapper.find('[data-testid="fullscreen-toggle"]').exists()).toBe(false)
       wrapper.unmount()
     } finally {

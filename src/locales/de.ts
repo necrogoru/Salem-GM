@@ -10,6 +10,7 @@ export const de: LocaleMessages = {
     documentTitle: 'Salem 1692 · Spielleiter'
   },
   common: {
+    loading: 'Salem 1692 wird geladen…',
     close: 'Schließen',
     yes: 'JA',
     no: 'NEIN',
@@ -89,7 +90,38 @@ export const de: LocaleMessages = {
     play: 'Spielen',
     pickerTitle: 'Wähle deinen Charakter',
     takenBadge: 'Vergeben',
-    selectedBadge: 'Ausgewählt'
+    selectedBadge: 'Ausgewählt',
+    information: {
+      title: 'Über Salem 1692',
+      featuresTitle: 'Funktionen',
+      features: [
+        '4–12 Spieler mit einzigartigen Salem-Charakteren anmelden.',
+        'Geführte Phasen Morgengrauen, Tag und Nacht mit gesprochener Erzählung.',
+        'Läuft im Browser auf einem Smartphone in der Tischmitte.',
+        'Hält den Bildschirm aktiv, mit Vollbildmodus und integrierter Anleitung.'
+      ],
+      faqTitle: 'Häufige Fragen',
+      faqs: [
+        {
+          question: 'Was ist Salem 1692 Spielleiter?',
+          answer:
+            'Salem 1692 Spielleiter ist ein Browser-Begleiter für das Brettspiel Salem 1692, der die Spieleranmeldung und die Phasen Morgengrauen, Tag und Nacht von einem Smartphone am Tisch aus anleitet.'
+        },
+        {
+          question: 'Wie viele Spieler werden unterstützt?',
+          answer: 'Unterstützt werden 4 bis 12 Spieler, jeder mit einem einzigartigen Salem-Charakter.'
+        },
+        {
+          question: 'In welchen Sprachen ist die App verfügbar?',
+          answer:
+            'Benutzeroberfläche und geführte Erzählung sind auf Englisch, Spanisch und Deutsch verfügbar.'
+        },
+        {
+          question: 'Muss ich eine App installieren?',
+          answer: 'Nein. Die App läuft in einem modernen Webbrowser und erfordert keine Installation.'
+        }
+      ]
+    }
   },
   guide: {
     title: 'Salem 1692 Anleitung',

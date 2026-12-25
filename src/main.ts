@@ -1,13 +1,5 @@
-import { createApp } from 'vue'
-import { createPinia } from 'pinia'
-import { initLocale } from '@/composables/game/useLocale'
+import { startLobby } from '@/composables/game/startup'
 import '@/styles/sal-tokens.css'
-import App from '@/App.vue'
+import '@/styles/loading.css'
 
-initLocale()
-
-const app = createApp(App)
-
-app.use(createPinia())
-
-app.mount('#app')
+void startLobby()
