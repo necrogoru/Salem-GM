@@ -112,13 +112,13 @@ describe('NightFlowModal and RevealModal', () => {
     expect(audioMocks.playCue).toHaveBeenCalledWith('night-constable')
     expect(nightWrapper.find('[data-testid^="night-protect-option-"]').exists()).toBe(false)
     expect(nightWrapper.find('[data-testid="night-constable-next"]').exists()).toBe(false)
-    expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain('12 s')
+    expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain('8 s')
 
     vi.advanceTimersByTime(1000)
     await nextTick()
-    expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain('11 s')
+    expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain('7 s')
 
-    vi.advanceTimersByTime(11_000)
+    vi.advanceTimersByTime(7_000)
     await nextTick()
 
     expect(store.phase).toBe('night-confession')
@@ -359,7 +359,7 @@ describe('NightFlowModal and RevealModal', () => {
 
     await nightWrapper.get('[data-testid="night-witches-next"]').trigger('click')
     await nextTick()
-    vi.advanceTimersByTime(12_000)
+    vi.advanceTimersByTime(8_000)
     await nextTick()
     await nightWrapper.get('[data-testid="night-reveal-button"]').trigger('click')
     await nextTick()
@@ -389,11 +389,11 @@ describe('NightFlowModal and RevealModal', () => {
 
     vi.advanceTimersByTime(5000)
     await nextTick()
-    expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain('7 s')
+    expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain('3 s')
 
     store.phase = 'day'
     await nextTick()
-    vi.advanceTimersByTime(12_000)
+    vi.advanceTimersByTime(8_000)
     await nextTick()
     expect(advanceSpy).not.toHaveBeenCalled()
     expect(store.phase).toBe('day')
@@ -404,13 +404,13 @@ describe('NightFlowModal and RevealModal', () => {
     await nextTick()
     nightWrapper.unmount()
 
-    vi.advanceTimersByTime(12_000)
+    vi.advanceTimersByTime(8_000)
     await nextTick()
     expect(advanceSpy).not.toHaveBeenCalled()
     expect(store.phase).toBe('night-constable')
   })
 
-  it('waits for playCue(night-constable) to finish before starting the 12-second timer', async () => {
+  it('waits for playCue(night-constable) to finish before starting the 8-second timer', async () => {
     vi.useFakeTimers()
     let resolveConstableCue!: () => void
     audioMocks.playCue.mockImplementation((cueId?: string) => {
@@ -434,14 +434,14 @@ describe('NightFlowModal and RevealModal', () => {
 
     expect(store.phase).toBe('night-constable')
     expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain(
-      'Narración en curso (12 s)'
+      'Narración en curso (8 s)'
     )
 
     vi.advanceTimersByTime(15_000)
     await nextTick()
     expect(store.phase).toBe('night-constable')
     expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain(
-      'Narración en curso (12 s)'
+      'Narración en curso (8 s)'
     )
 
     resolveConstableCue()
@@ -449,14 +449,14 @@ describe('NightFlowModal and RevealModal', () => {
     await nextTick()
 
     expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain(
-      'Avance en 12 s'
+      'Avance en 8 s'
     )
 
     vi.advanceTimersByTime(1000)
     await nextTick()
-    expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain('11 s')
+    expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain('7 s')
 
-    vi.advanceTimersByTime(11_000)
+    vi.advanceTimersByTime(7_000)
     await nextTick()
     expect(store.phase).toBe('night-confession')
   })
@@ -491,7 +491,7 @@ describe('NightFlowModal and RevealModal', () => {
     await Promise.resolve()
     await nextTick()
 
-    vi.advanceTimersByTime(12_000)
+    vi.advanceTimersByTime(8_000)
     await nextTick()
     expect(advanceSpy).not.toHaveBeenCalled()
     expect(store.phase).toBe('night-constable')
@@ -537,21 +537,21 @@ describe('NightFlowModal and RevealModal', () => {
     await nextTick()
 
     expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain(
-      'Narración en curso (12 s)'
+      'Narración en curso (8 s)'
     )
     vi.advanceTimersByTime(15_000)
     await nextTick()
     expect(store.phase).toBe('night-constable')
 
-    // Active replay completion starts the 12-second countdown
+    // Active replay completion starts the 8-second countdown
     resolvers[1]?.()
     await Promise.resolve()
     await nextTick()
 
     expect(nightWrapper.get('[data-testid="night-constable-timer"]').text()).toContain(
-      'Avance en 12 s'
+      'Avance en 8 s'
     )
-    vi.advanceTimersByTime(12_000)
+    vi.advanceTimersByTime(8_000)
     await nextTick()
     expect(store.phase).toBe('night-confession')
   })

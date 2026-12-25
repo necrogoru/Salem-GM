@@ -447,11 +447,11 @@ describe('App', () => {
     expect(audioMocks.playAmbient).toHaveBeenCalledWith('night')
     expect(wrapper.get('[role="dialog"]').text()).toContain('Noche 1 · Alguacil')
     expect(wrapper.find('[data-testid="night-constable-next"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="night-constable-timer"]').text()).toContain('12 s')
+    expect(wrapper.get('[data-testid="night-constable-timer"]').text()).toContain('8 s')
 
     audioMocks.playAmbient.mockClear()
     audioMocks.playSfx.mockClear()
-    vi.advanceTimersByTime(12_000)
+    vi.advanceTimersByTime(8_000)
     await nextTick()
     expect(store.phase).toBe('night-confession')
     expect(audioMocks.playAmbient).toHaveBeenCalledWith('night')
@@ -1468,7 +1468,7 @@ describe('App', () => {
     expect(store.phase).toBe('night-constable')
     await expectFocusTrappedInSingleDialog()
 
-    await vi.advanceTimersByTimeAsync(12_000)
+    await vi.advanceTimersByTimeAsync(8_000)
     expect(store.phase).toBe('night-confession')
     await expectFocusTrappedInSingleDialog()
 
