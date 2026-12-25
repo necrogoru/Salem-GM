@@ -108,7 +108,7 @@ describe('MiniatureVillage', () => {
   beforeEach(() => {
     setLocale('es')
   })
-  it('renders church steeple, miniature houses, lanterns, and all 12 positioned villagers', () => {
+  it('renders the Lantern Market Lane backdrop and all 12 positioned villagers', () => {
     const players = createAllPlayers()
 
     const wrapper = mount(MiniatureVillage, {
@@ -118,9 +118,10 @@ describe('MiniatureVillage', () => {
       }
     })
 
-    expect(wrapper.find('[data-village-landmark="church-steeple"]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-village-landmark="house"]').length).toBeGreaterThanOrEqual(2)
-    expect(wrapper.findAll('[data-village-landmark="lantern"]').length).toBeGreaterThanOrEqual(1)
+    const backdrop = wrapper.get('img.miniature-village__backdrop')
+    expect(backdrop.attributes('src')).toContain('village-lantern-market')
+    expect(backdrop.attributes('alt')).toBe('')
+    expect(wrapper.classes()).toContain('miniature-village--compact')
 
     const sprites = wrapper.findAllComponents(VillagerSprite)
     expect(sprites).toHaveLength(12)
@@ -132,14 +133,15 @@ describe('MiniatureVillage', () => {
     expect(wrapper.html()).not.toMatch(/bruja|witch|alguacil|constable|gato negro|eliminado/i)
   })
 
-  it('places villagers and the village landmarks in the same street scene', () => {
+  it('places villagers and the village backdrop in the same street scene', () => {
     const wrapper = mount(MiniatureVillage, {
       props: { players: createAllPlayers().slice(0, 6), phase: 'night-witches' }
     })
 
     const street = wrapper.get('.miniature-village__street')
-    expect(street.find('[data-village-landmark="church-steeple"]').exists()).toBe(true)
+    expect(street.find('img.miniature-village__backdrop').exists()).toBe(true)
     expect(street.findAllComponents(VillagerSprite)).toHaveLength(6)
+    expect(wrapper.classes()).not.toContain('miniature-village--compact')
   })
 
   it('renders eliminated villagers as dead ghosts while the rest stay alive', () => {
