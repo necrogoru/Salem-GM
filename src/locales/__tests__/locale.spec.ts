@@ -105,6 +105,31 @@ describe('locale dictionaries', () => {
         'Salem 1692 Spielleiter ist ein Begleiter für das Brettspiel für 4–12 Spieler mit geführter Erzählung auf Englisch, Spanisch und Deutsch.'
     })
   })
+
+  it('provides player status copy and error in every locale', () => {
+    expect(MESSAGES.en.village.statusAction('Ana')).toBe('Change status for Ana')
+    expect(MESSAGES.en.village.statusTitle('Ana')).toBe('Status for Ana')
+    expect(MESSAGES.en.village.statusAlive).toBe('Alive')
+    expect(MESSAGES.en.village.statusEliminated).toBe('Eliminated')
+
+    expect(MESSAGES.es.village.statusAction('Ana')).toBe('Cambiar estado de Ana')
+    expect(MESSAGES.es.village.statusTitle('Ana')).toBe('Estado de Ana')
+    expect(MESSAGES.es.village.statusAlive).toBe('Viva')
+    expect(MESSAGES.es.village.statusEliminated).toBe('Eliminada')
+
+    expect(MESSAGES.de.village.statusAction('Ana')).toBe('Status von Ana ändern')
+    expect(MESSAGES.de.village.statusTitle('Ana')).toBe('Status von Ana')
+    expect(MESSAGES.de.village.statusAlive).toBe('Lebt')
+    expect(MESSAGES.de.village.statusEliminated).toBe('Eliminiert')
+
+    for (const locale of SUPPORTED_LOCALES) {
+      const dict = MESSAGES[locale]
+      expect(dict.village.statusAction('Beto')).toContain('Beto')
+      expect(dict.village.statusTitle('Beto')).toContain('Beto')
+      expect(dict.village.statusAlive).not.toBe(dict.village.statusEliminated)
+      expect(dict.errors.statusOnlyAfterLobby.trim().length).toBeGreaterThan(0)
+    }
+  })
 })
 
 describe('locale resolution and persistence', () => {

@@ -87,6 +87,18 @@ function clickReplay(wrapper: VueWrapper) {
   return button.trigger('click')
 }
 
+function queryStatusPopover(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-testid="player-status-popover"]')
+}
+
+function statusAction(status: 'alive' | 'eliminated'): HTMLButtonElement {
+  const button = queryStatusPopover()?.querySelector<HTMLButtonElement>(
+    `[data-testid="player-status-${status}"]`
+  )
+  if (!button) throw new Error(`Missing ${status} action`)
+  return button
+}
+
 function openReveal({ withTarget = true } = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -1496,6 +1508,134 @@ describe('App', () => {
     expect(store.phase).toBe('reveal')
     await expectFocusTrappedInSingleDialog()
 
+    wrapper.unmount()
+  })
+
+  it('renders no player status triggers in the lobby', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    addFourPlayers()
+    const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia] } })
+    await nextTick()
+
+    expect(wrapper.findAll('.miniature-village .villager-sprite')).toHaveLength(4)
+    expect(wrapper.findAll('[data-testid^="player-status-trigger-"]')).toHaveLength(0)
+    expect(queryStatusPopover()).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('toggles player status from the day village, persists it, and keeps eliminated players out of night targets', async () => {
+    const { store, wrapper } = openDay()
+    const player = store.players[0]
+    if (!player) throw new Error('Missing player')
+    const trigger = wrapper.get<HTMLButtonElement>(
+      `[data-testid="player-status-trigger-${player.id}"]`
+    )
+    const triggerElement = trigger.element
+    const sprite = () =>
+      wrapper.get(`.miniature-village [data-character-id="${player.characterId}"]`)
+
+    triggerElement.focus()
+    await trigger.trigger('click')
+    await nextTick()
+    expect(queryStatusPopover()).not.toBeNull()
+    expect(document.activeElement).toBe(statusAction('alive'))
+
+    statusAction('eliminated').click()
+    await nextTick()
+
+    expect(store.players[0]?.alive).toBe(false)
+    const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as {
+      players?: Array<{ id: string; alive: boolean }>
+    }
+    expect(persisted.players?.find((entry) => entry.id === player.id)?.alive).toBe(false)
+    expect(queryStatusPopover()).toBeNull()
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(triggerElement)
+    expect(sprite().classes()).toContain('is-dead')
+    expect(sprite().attributes('data-alive')).toBe('false')
+    expect(sprite().text()).toContain('Eliminado')
+    expect(sprite().attributes('aria-label')).toBe(
+      `Player 1, ${MESSAGES.es.common.avatarLabel(1)} (eliminado)`
+    )
+
+    triggerElement.focus()
+    await trigger.trigger('click')
+    await nextTick()
+    expect(
+      document.querySelector('[data-testid="player-status-badge"]')?.textContent.trim()
+    ).toBe('Eliminada')
+    expect(document.activeElement).toBe(statusAction('alive'))
+
+    statusAction('alive').click()
+    await nextTick()
+    expect(store.players[0]?.alive).toBe(true)
+    expect(queryStatusPopover()).toBeNull()
+    expect(document.activeElement).toBe(triggerElement)
+    expect(sprite().classes()).toContain('is-alive')
+    expect(sprite().attributes('data-alive')).toBe('true')
+    expect(sprite().text()).not.toContain('Eliminado')
+    expect(sprite().attributes('aria-label')).toBe(
+      `Player 1, ${MESSAGES.es.common.avatarLabel(1)} (vivo)`
+    )
+
+    triggerElement.focus()
+    await trigger.trigger('click')
+    await nextTick()
+    expect(document.activeElement).toBe(statusAction('alive'))
+    statusAction('alive').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    )
+    expect(document.activeElement).toBe(statusAction('eliminated'))
+    statusAction('eliminated').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })
+    )
+    expect(document.activeElement).toBe(statusAction('alive'))
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    )
+    await nextTick()
+    expect(queryStatusPopover()).toBeNull()
+    expect(document.activeElement).toBe(triggerElement)
+
+    triggerElement.focus()
+    await trigger.trigger('click')
+    await nextTick()
+    const focusedAction = statusAction('alive')
+    expect(document.activeElement).toBe(focusedAction)
+    wrapper
+      .get('.game-master__panel')
+      .element.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(document.activeElement).toBe(focusedAction)
+    await nextTick()
+    expect(queryStatusPopover()).toBeNull()
+    expect(document.activeElement).not.toBe(triggerElement)
+
+    triggerElement.focus()
+    await trigger.trigger('click')
+    await nextTick()
+    statusAction('eliminated').click()
+    await nextTick()
+    expect(store.players[0]?.alive).toBe(false)
+
+    await wrapper.get('[data-testid="start-night-button"]').trigger('click')
+    await nextTick()
+    expect(store.phase).toBe('night-witches')
+    expect(wrapper.find(`[data-testid="night-target-option-${player.id}"]`).exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid^="night-target-option-"]')).toHaveLength(3)
+
+    await trigger.trigger('click')
+    await nextTick()
+    statusAction('alive').click()
+    await nextTick()
+    expect(store.players[0]?.alive).toBe(true)
+    const revivedTarget = wrapper.get(`[data-testid="night-target-option-${player.id}"]`)
+    await revivedTarget.trigger('click')
+    expect(store.nightTargetId).toBe(player.id)
+    expect(
+      wrapper.get(`[data-testid="night-target-option-${player.id}"]`).attributes('aria-pressed')
+    ).toBe('true')
     wrapper.unmount()
   })
 })

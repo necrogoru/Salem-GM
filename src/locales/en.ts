@@ -232,6 +232,10 @@ export const en: LocaleMessages = {
     spriteBlackCatAria: ', Black Cat bearer',
     blackCatBadge: 'Black Cat',
     eliminatedStatus: 'Eliminated',
+    statusAction: (name) => `Change status for ${name}`,
+    statusTitle: (name) => `Status for ${name}`,
+    statusAlive: 'Alive',
+    statusEliminated: 'Eliminated',
     startTransitionAria: 'The game begins in Salem 1692',
     startTransitionBadge: 'Dawn approaches',
     startTransitionSubtitle: 'The town gathers before Dawn',
@@ -267,6 +271,7 @@ export const en: LocaleMessages = {
     noVictimToMark: 'There is no victim to mark.',
     noActiveReveal: 'There is no active reveal.',
     markVictimFateBeforeContinue: 'Mark whether the victim is saved or dies before continuing.',
-    victoryOnlyDuringDay: 'You can only declare victory during the day.'
+    victoryOnlyDuringDay: 'You can only declare victory during the day.',
+    statusOnlyAfterLobby: 'You can only change player status after the lobby.'
   }
 }

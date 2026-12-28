@@ -233,6 +233,10 @@ export const de: LocaleMessages = {
     spriteBlackCatAria: ', trägt die Schwarze Katze',
     blackCatBadge: 'Schwarze Katze',
     eliminatedStatus: 'Ausgeschieden',
+    statusAction: (name) => `Status von ${name} ändern`,
+    statusTitle: (name) => `Status von ${name}`,
+    statusAlive: 'Lebt',
+    statusEliminated: 'Eliminiert',
     startTransitionAria: 'Das Spiel beginnt in Salem 1692',
     startTransitionBadge: 'Das Morgengrauen naht',
     startTransitionSubtitle: 'Das Dorf versammelt sich vor dem Morgengrauen',
@@ -268,6 +272,7 @@ export const de: LocaleMessages = {
     noVictimToMark: 'Es gibt kein Opfer zu markieren.',
     noActiveReveal: 'Es gibt keine aktive Enthüllung.',
     markVictimFateBeforeContinue: 'Markiert, ob das Opfer gerettet wird oder stirbt, bevor ihr fortfahrt.',
-    victoryOnlyDuringDay: 'Der Sieg kann nur am Tag verkündet werden.'
+    victoryOnlyDuringDay: 'Der Sieg kann nur am Tag verkündet werden.',
+    statusOnlyAfterLobby: 'Der Spielerstatus kann nur nach der Lobby geändert werden.'
   }
 }

@@ -158,6 +158,10 @@ export interface LocaleMessages {
     spriteBlackCatAria: string
     blackCatBadge: string
     eliminatedStatus: string
+    statusAction: (name: string) => string
+    statusTitle: (name: string) => string
+    statusAlive: string
+    statusEliminated: string
     startTransitionAria: string
     startTransitionBadge: string
     startTransitionSubtitle: string
