@@ -41,6 +41,7 @@ export type GameErrorKey =
   | 'noActiveReveal'
   | 'markVictimFateBeforeContinue'
   | 'victoryOnlyDuringDay'
+  | 'statusOnlyAfterLobby'
 
 export type VictoryPhase = 'victory-villagers' | 'victory-witches'
 

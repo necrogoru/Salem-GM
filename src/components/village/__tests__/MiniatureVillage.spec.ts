@@ -1,5 +1,6 @@
-import { beforeEach, describe, it, expect } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, it, expect } from 'vitest'
+import { nextTick } from 'vue'
+import { mount, type VueWrapper } from '@vue/test-utils'
 import { setLocale } from '@/composables/game/useLocale'
 import { SALEM_CHARACTERS } from '@/data/characters'
 import { MESSAGES } from '@/locales'
@@ -14,6 +15,10 @@ function createAllPlayers(): Player[] {
     characterId: character.id,
     alive: true
   }))
+}
+
+function queryPopover(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-testid="player-status-popover"]')
 }
 
 describe('VillagerSprite', () => {
@@ -195,5 +200,190 @@ describe('MiniatureVillage', () => {
 
       expect(wrapper.attributes('data-sky')).toBe(expectedSky)
     }
+  })
+})
+
+describe('MiniatureVillage player status actions', () => {
+  let wrapper: VueWrapper | null = null
+
+  beforeEach(() => {
+    setLocale('es')
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = null
+    document.body.innerHTML = ''
+  })
+
+  function mountVillage(players: Player[], phase: GamePhase): VueWrapper {
+    wrapper = mount(MiniatureVillage, {
+      attachTo: document.body,
+      props: { players, phase }
+    })
+    return wrapper
+  }
+
+  it('renders no status triggers or popover in the lobby', () => {
+    const village = mountVillage(createAllPlayers().slice(0, 4), 'lobby')
+
+    expect(village.findAll('[data-testid^="player-status-trigger-"]')).toHaveLength(0)
+    expect(queryPopover()).toBeNull()
+    expect(village.findAllComponents(VillagerSprite)).toHaveLength(4)
+  })
+
+  it('renders a labelled icon-only trigger above each sprite in every non-lobby phase', () => {
+    const phases: GamePhase[] = [
+      'gathering',
+      'dawn',
+      'day',
+      'night-witches',
+      'night-constable',
+      'night-confession',
+      'reveal',
+      'victory-villagers',
+      'victory-witches'
+    ]
+
+    for (const phase of phases) {
+      const village = mountVillage(createAllPlayers().slice(0, 4), phase)
+      const triggers = village.findAll('[data-testid^="player-status-trigger-"]')
+
+      expect(triggers).toHaveLength(4)
+      const first = village.get('[data-testid="player-status-trigger-player-1"]')
+      expect(first.attributes('aria-label')).toBe('Cambiar estado de Jugador 1')
+      expect(first.attributes('title')).toBe('Cambiar estado de Jugador 1')
+      expect(first.attributes('aria-haspopup')).toBe('dialog')
+      expect(first.attributes('aria-expanded')).toBe('false')
+      expect(first.attributes('aria-controls')).toBeUndefined()
+      expect(first.classes()).toContain('sal-button--icon-only')
+      expect(first.classes()).toContain('sal-button--md')
+      expect(first.classes()).toContain('sal-button--secondary')
+
+      const slot = village.get('li.miniature-village__slot')
+      expect(slot.find('[data-testid="player-status-trigger-player-1"]').exists()).toBe(true)
+      expect(slot.findComponent(VillagerSprite).exists()).toBe(true)
+
+      wrapper?.unmount()
+      wrapper = null
+    }
+  })
+
+  it('opens an anchored popover from a trigger and toggles it closed', async () => {
+    const village = mountVillage(createAllPlayers().slice(0, 4), 'day')
+    const trigger = village.get('[data-testid="player-status-trigger-player-1"]')
+
+    await trigger.trigger('click')
+
+    const popover = queryPopover()
+    expect(popover).not.toBeNull()
+    expect(popover?.getAttribute('role')).toBe('dialog')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    expect(trigger.attributes('aria-controls')).toBe(popover?.id)
+    expect(trigger.classes()).toContain('sal-button--primary')
+    expect(trigger.classes()).not.toContain('sal-button--secondary')
+    expect(
+      document.querySelector('[data-testid="player-status-title"]')?.textContent.trim()
+    ).toBe('Estado de Jugador 1')
+    expect(
+      document.querySelector('[data-testid="player-status-badge"]')?.textContent.trim()
+    ).toBe('Viva')
+    expect(document.activeElement?.getAttribute('data-testid')).toBe('player-status-alive')
+
+    const otherTrigger = village.get('[data-testid="player-status-trigger-player-2"]')
+    expect(otherTrigger.attributes('aria-expanded')).toBe('false')
+    expect(otherTrigger.attributes('aria-controls')).toBeUndefined()
+    expect(otherTrigger.classes()).toContain('sal-button--secondary')
+
+    await trigger.trigger('click')
+
+    expect(queryPopover()).toBeNull()
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(trigger.attributes('aria-controls')).toBeUndefined()
+    expect(trigger.classes()).toContain('sal-button--secondary')
+    expect(trigger.classes()).not.toContain('sal-button--primary')
+  })
+
+  it('relays eliminating and reviving selections and closes after selecting', async () => {
+    const players = createAllPlayers().slice(0, 4)
+    const village = mountVillage(players, 'day')
+
+    await village.get('[data-testid="player-status-trigger-player-1"]').trigger('click')
+    document.querySelector<HTMLButtonElement>('[data-testid="player-status-eliminated"]')?.click()
+    await nextTick()
+
+    expect(village.emitted('set-player-alive')).toEqual([['player-1', false]])
+    expect(queryPopover()).toBeNull()
+    expect(
+      village.get('[data-testid="player-status-trigger-player-1"]').attributes('aria-expanded')
+    ).toBe('false')
+
+    const withDeadPlayer = createAllPlayers().slice(0, 4)
+    const deadPlayer = withDeadPlayer[1]
+    if (!deadPlayer) throw new Error('Missing second player')
+    deadPlayer.alive = false
+    await village.setProps({ players: withDeadPlayer })
+    await village.get('[data-testid="player-status-trigger-player-2"]').trigger('click')
+    expect(
+      document.querySelector('[data-testid="player-status-badge"]')?.textContent.trim()
+    ).toBe('Eliminada')
+    document.querySelector<HTMLButtonElement>('[data-testid="player-status-alive"]')?.click()
+    await nextTick()
+
+    expect(village.emitted('set-player-alive')).toEqual([
+      ['player-1', false],
+      ['player-2', true]
+    ])
+    expect(queryPopover()).toBeNull()
+
+    await village.get('[data-testid="player-status-trigger-player-3"]').trigger('click')
+    document.querySelector<HTMLButtonElement>('[data-testid="player-status-alive"]')?.click()
+    await nextTick()
+
+    expect(village.emitted('set-player-alive')).toHaveLength(2)
+    expect(queryPopover()).toBeNull()
+  })
+
+  it('keeps only one popover open and moves the active trigger state', async () => {
+    const village = mountVillage(createAllPlayers().slice(0, 4), 'day')
+    const firstTrigger = village.get('[data-testid="player-status-trigger-player-1"]')
+    const secondTrigger = village.get('[data-testid="player-status-trigger-player-2"]')
+
+    await firstTrigger.trigger('click')
+    await secondTrigger.trigger('click')
+
+    expect(document.querySelectorAll('[data-testid="player-status-popover"]')).toHaveLength(1)
+    expect(
+      document.querySelector('[data-testid="player-status-title"]')?.textContent.trim()
+    ).toBe('Estado de Jugador 2')
+    expect(firstTrigger.attributes('aria-expanded')).toBe('false')
+    expect(firstTrigger.attributes('aria-controls')).toBeUndefined()
+    expect(firstTrigger.classes()).toContain('sal-button--secondary')
+    expect(secondTrigger.attributes('aria-expanded')).toBe('true')
+    expect(secondTrigger.attributes('aria-controls')).toBe(queryPopover()?.id)
+    expect(secondTrigger.classes()).toContain('sal-button--primary')
+  })
+
+  it('closes the popover when the phase returns to lobby or the active player is removed', async () => {
+    const players = createAllPlayers().slice(0, 4)
+    const village = mountVillage(players, 'day')
+
+    await village.get('[data-testid="player-status-trigger-player-1"]').trigger('click')
+    expect(queryPopover()).not.toBeNull()
+
+    await village.setProps({ phase: 'lobby' })
+    expect(queryPopover()).toBeNull()
+    expect(village.findAll('[data-testid^="player-status-trigger-"]')).toHaveLength(0)
+
+    await village.setProps({ phase: 'day' })
+    await village.get('[data-testid="player-status-trigger-player-1"]').trigger('click')
+    expect(queryPopover()).not.toBeNull()
+
+    await village.setProps({ players: players.slice(1) })
+    expect(queryPopover()).toBeNull()
+    expect(village.find('[data-testid="player-status-trigger-player-1"]').exists()).toBe(false)
+    expect(
+      village.get('[data-testid="player-status-trigger-player-2"]').attributes('aria-expanded')
+    ).toBe('false')
   })
 })

@@ -233,6 +233,10 @@ export const es: LocaleMessages = {
     spriteBlackCatAria: ', portador del Gato Negro',
     blackCatBadge: 'Gato Negro',
     eliminatedStatus: 'Eliminado',
+    statusAction: (name) => `Cambiar estado de ${name}`,
+    statusTitle: (name) => `Estado de ${name}`,
+    statusAlive: 'Viva',
+    statusEliminated: 'Eliminada',
     startTransitionAria: 'Comienza la partida en Salem 1692',
     startTransitionBadge: 'El Alba se acerca',
     startTransitionSubtitle: 'El pueblo se reúne antes del Alba',
@@ -268,6 +272,8 @@ export const es: LocaleMessages = {
     noVictimToMark: 'No hay una víctima que marcar.',
     noActiveReveal: 'No hay una revelación activa.',
     markVictimFateBeforeContinue: 'Marca si la víctima se salva o muere antes de continuar.',
-    victoryOnlyDuringDay: 'Solo puedes declarar la victoria durante el día.'
+    victoryOnlyDuringDay: 'Solo puedes declarar la victoria durante el día.',
+    statusOnlyAfterLobby:
+      'Solo puedes cambiar el estado de los jugadores después de la sala inicial.'
   }
 }

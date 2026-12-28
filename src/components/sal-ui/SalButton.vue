@@ -5,6 +5,7 @@ export interface SalButtonProps {
   disabled?: boolean
   type?: 'button' | 'submit' | 'reset'
   block?: boolean
+  iconOnly?: boolean
 }
 
 withDefaults(defineProps<SalButtonProps>(), {
@@ -12,7 +13,8 @@ withDefaults(defineProps<SalButtonProps>(), {
   size: 'md',
   disabled: false,
   type: 'button',
-  block: false
+  block: false,
+  iconOnly: false
 })
 </script>
 
@@ -26,6 +28,7 @@ withDefaults(defineProps<SalButtonProps>(), {
       `sal-button--${size}`,
       {
         'sal-button--block': block,
+        'sal-button--icon-only': iconOnly,
         'is-disabled': disabled
       }
     ]">
@@ -82,6 +85,25 @@ withDefaults(defineProps<SalButtonProps>(), {
   min-height: var(--sal-control-lg);
   padding: 0 var(--sal-space-5);
   font-size: var(--sal-font-size-md);
+}
+
+.sal-button--icon-only {
+  padding: 0;
+}
+
+.sal-button--icon-only.sal-button--sm {
+  width: var(--sal-control-sm);
+  height: var(--sal-control-sm);
+}
+
+.sal-button--icon-only.sal-button--md {
+  width: var(--sal-control-md);
+  height: var(--sal-control-md);
+}
+
+.sal-button--icon-only.sal-button--lg {
+  width: var(--sal-control-lg);
+  height: var(--sal-control-lg);
 }
 
 .sal-button--block {

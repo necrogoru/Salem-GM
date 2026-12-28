@@ -311,6 +311,203 @@ describe('useGameStore', () => {
     })
   })
 
+  describe('player status action', () => {
+    it('rejects status changes in the lobby and for unknown players', () => {
+      const store = useGameStore()
+      const ids = registerPlayers(4)
+      const id = ids[0]
+      if (!id) throw new Error('Expected player id')
+
+      const inLobby = store.setPlayerAlive(id, false)
+      expect(inLobby.ok).toBe(false)
+      expect(inLobby.error).toBe('statusOnlyAfterLobby')
+      const unknownInLobby = store.setPlayerAlive('missing', false)
+      expect(unknownInLobby.ok).toBe(false)
+      expect(unknownInLobby.error).toBe('statusOnlyAfterLobby')
+      expect(store.players.every((player) => player.alive)).toBe(true)
+
+      expect(store.startGame().ok).toBe(true)
+      const unknown = store.setPlayerAlive('missing', false)
+      expect(unknown.ok).toBe(false)
+      expect(unknown.error).toBe('playerNotFound')
+    })
+
+    it('toggles a player between alive and eliminated in both directions', () => {
+      const store = setupDawnGame()
+      const player = store.players[0]
+      if (!player) throw new Error('Expected player')
+
+      expect(store.setPlayerAlive(player.id, false).ok).toBe(true)
+      expect(player.alive).toBe(false)
+      expect(store.alivePlayers.some((entry) => entry.id === player.id)).toBe(false)
+
+      const setItem = vi.spyOn(Storage.prototype, 'setItem')
+      expect(store.setPlayerAlive(player.id, false).ok).toBe(true)
+      expect(setItem).not.toHaveBeenCalled()
+      expect(player.alive).toBe(false)
+
+      expect(store.setPlayerAlive(player.id, true).ok).toBe(true)
+      expect(player.alive).toBe(true)
+      expect(store.alivePlayers.some((entry) => entry.id === player.id)).toBe(true)
+    })
+
+    it.each([
+      'gathering',
+      'dawn',
+      'day',
+      'night-witches',
+      'night-constable',
+      'night-confession',
+      'reveal',
+      'victory-villagers',
+      'victory-witches'
+    ] as const)('changes a player status during %s', (phase) => {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          phase,
+          players: storedPlayers().map((player) => ({ ...player, alive: true })),
+          nightNumber: 1,
+          nightTargetId: null,
+          nightTargetFate: null
+        })
+      )
+      setActivePinia(createPinia())
+      const store = useGameStore()
+      const player = store.players[0]
+      if (!player) throw new Error('Expected player')
+
+      expect(store.setPlayerAlive(player.id, false).ok).toBe(true)
+      expect(player.alive).toBe(false)
+    })
+
+    it('persists status changes across store re-instantiation', () => {
+      const store = setupDawnGame()
+      expect(store.completeDawn().ok).toBe(true)
+      const player = store.players[0]
+      if (!player) throw new Error('Expected player')
+
+      expect(store.setPlayerAlive(player.id, false).ok).toBe(true)
+      setActivePinia(createPinia())
+      const restoredDead = useGameStore()
+      expect(restoredDead.phase).toBe('day')
+      expect(restoredDead.players.find((entry) => entry.id === player.id)?.alive).toBe(false)
+      expect(restoredDead.alivePlayers).toHaveLength(3)
+
+      expect(restoredDead.setPlayerAlive(player.id, true).ok).toBe(true)
+      setActivePinia(createPinia())
+      const restoredAlive = useGameStore()
+      expect(restoredAlive.players.find((entry) => entry.id === player.id)?.alive).toBe(true)
+      expect(restoredAlive.alivePlayers).toHaveLength(4)
+    })
+
+    it('syncs reveal fate when the night target changes status', () => {
+      const { store, target } = setupRevealGame()
+      const other = store.players[0]
+      if (!other) throw new Error('Expected player')
+
+      expect(store.setPlayerAlive(target.id, true).ok).toBe(true)
+      expect(store.nightTargetFate).toBeNull()
+
+      expect(store.setPlayerAlive(target.id, false).ok).toBe(true)
+      expect(store.nightTargetFate).toBe('died')
+      expect(target.alive).toBe(false)
+
+      expect(store.setPlayerAlive(target.id, true).ok).toBe(true)
+      expect(store.nightTargetFate).toBe('saved')
+      expect(target.alive).toBe(true)
+
+      expect(store.setPlayerAlive(other.id, false).ok).toBe(true)
+      expect(store.nightTargetFate).toBe('saved')
+      expect(store.nightTargetId).toBe(target.id)
+    })
+
+    it('clears the witch target when marked dead during night-witches', () => {
+      const store = setupDawnGame()
+      expect(store.completeDawn().ok).toBe(true)
+      expect(store.startNight().ok).toBe(true)
+      const target = store.players[1]
+      const other = store.players[0]
+      if (!target || !other) throw new Error('Expected players')
+
+      expect(store.selectNightTarget(target.id).ok).toBe(true)
+      expect(store.setPlayerAlive(other.id, false).ok).toBe(true)
+      expect(store.nightTargetId).toBe(target.id)
+
+      expect(store.setPlayerAlive(target.id, false).ok).toBe(true)
+      expect(store.nightTargetId).toBeNull()
+      expect(store.nightTargetPlayer).toBeNull()
+
+      const blocked = store.advanceNightStep()
+      expect(blocked.ok).toBe(false)
+      expect(blocked.error).toBe('selectWitchTargetBeforeContinue')
+
+      expect(store.setPlayerAlive(target.id, true).ok).toBe(true)
+      expect(store.nightTargetId).toBeNull()
+    })
+
+    it('leaves target and fate unchanged during other night phases', () => {
+      const store = setupDawnGame()
+      expect(store.completeDawn().ok).toBe(true)
+      expect(store.startNight().ok).toBe(true)
+      const target = store.players[1]
+      if (!target) throw new Error('Expected target')
+      expect(store.selectNightTarget(target.id).ok).toBe(true)
+      expect(store.advanceNightStep().ok).toBe(true)
+
+      expect(store.phase).toBe('night-constable')
+      expect(store.setPlayerAlive(target.id, false).ok).toBe(true)
+      expect(store.nightTargetId).toBe(target.id)
+      expect(store.nightTargetFate).toBeNull()
+
+      expect(store.advanceNightStep().ok).toBe(true)
+      expect(store.phase).toBe('night-confession')
+      expect(store.setPlayerAlive(target.id, true).ok).toBe(true)
+      expect(store.nightTargetId).toBe(target.id)
+      expect(store.nightTargetFate).toBeNull()
+    })
+
+    it('keeps eliminated players out of night targeting until revived', () => {
+      const store = setupDawnGame()
+      expect(store.completeDawn().ok).toBe(true)
+      const player = store.players[0]
+      if (!player) throw new Error('Expected player')
+
+      expect(store.setPlayerAlive(player.id, false).ok).toBe(true)
+      expect(store.startNight().ok).toBe(true)
+      const rejected = store.selectNightTarget(player.id)
+      expect(rejected.ok).toBe(false)
+      expect(rejected.error).toBe('cannotTargetEliminated')
+      expect(store.nightTargetId).toBeNull()
+
+      expect(store.setPlayerAlive(player.id, true).ok).toBe(true)
+      expect(store.selectNightTarget(player.id).ok).toBe(true)
+      expect(store.nightTargetId).toBe(player.id)
+    })
+
+    it('revives every player and re-locks status changes on restart', () => {
+      const store = setupDawnGame()
+      for (const player of store.players) {
+        expect(store.setPlayerAlive(player.id, false).ok).toBe(true)
+      }
+      expect(store.alivePlayers).toHaveLength(0)
+
+      store.restartWithPlayers()
+      expect(store.phase).toBe('lobby')
+      expect(store.players.every((player) => player.alive)).toBe(true)
+
+      setActivePinia(createPinia())
+      const restored = useGameStore()
+      expect(restored.phase).toBe('lobby')
+      expect(restored.players.every((player) => player.alive)).toBe(true)
+      const first = restored.players[0]
+      if (!first) throw new Error('Expected player')
+      const rejected = restored.setPlayerAlive(first.id, false)
+      expect(rejected.ok).toBe(false)
+      expect(rejected.error).toBe('statusOnlyAfterLobby')
+    })
+  })
+
   describe('removal of board-state tracking', () => {
     it('does not expose secret role or table resolution state or actions', () => {
       const store = useGameStore()

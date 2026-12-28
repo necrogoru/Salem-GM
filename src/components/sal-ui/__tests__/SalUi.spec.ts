@@ -42,6 +42,34 @@ describe('SalButton', () => {
     expect(button.attributes('type')).toBe('button')
   })
 
+  it('keeps icon-only styling opt-in', () => {
+    const wrapper = mount(SalButton, {
+      slots: {
+        default: 'Aceptar'
+      }
+    })
+
+    expect(wrapper.get('button').classes()).not.toContain('sal-button--icon-only')
+  })
+
+  it('applies icon-only class for each size', () => {
+    for (const size of ['sm', 'md', 'lg'] as const) {
+      const wrapper = mount(SalButton, {
+        props: {
+          iconOnly: true,
+          size
+        },
+        slots: {
+          default: '!'
+        }
+      })
+
+      const button = wrapper.get('button')
+      expect(button.classes()).toContain('sal-button--icon-only')
+      expect(button.classes()).toContain(`sal-button--${size}`)
+    }
+  })
+
   it('respects disabled prop', () => {
     const wrapper = mount(SalButton, {
       props: {

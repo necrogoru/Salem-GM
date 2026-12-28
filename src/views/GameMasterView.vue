@@ -170,6 +170,10 @@ function handleStartNight(): void {
   store.startNight()
 }
 
+function handleSetPlayerAlive(playerId: string, alive: boolean): void {
+  store.setPlayerAlive(playerId, alive)
+}
+
 async function handleRestart(keepPlayers: boolean): Promise<void> {
   isRestartOpen.value = false
   isRestartReview.value = keepPlayers
@@ -381,7 +385,8 @@ onScopeDispose(() => {
       <div class="game-master__stage">
         <MiniatureVillage
           :players="store.players"
-          :phase="store.phase" />
+          :phase="store.phase"
+          @set-player-alive="handleSetPlayerAlive" />
 
         <div
           v-if="store.phase === 'gathering'"

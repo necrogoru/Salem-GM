@@ -264,6 +264,33 @@ export const useGameStore = defineStore('gameStore', () => {
     return { ok: true }
   }
 
+  function setPlayerAlive(playerId: string, alive: boolean): ActionResult {
+    if (phase.value === 'lobby') {
+      return { ok: false, error: 'statusOnlyAfterLobby' }
+    }
+
+    const player = players.value.find((entry) => entry.id === playerId)
+    if (!player) {
+      return { ok: false, error: 'playerNotFound' }
+    }
+
+    if (player.alive === alive) {
+      return { ok: true }
+    }
+
+    player.alive = alive
+
+    if (player.id === nightTargetId.value) {
+      if (phase.value === 'reveal') {
+        nightTargetFate.value = alive ? 'saved' : 'died'
+      } else if (phase.value === 'night-witches' && !alive) {
+        nightTargetId.value = null
+      }
+    }
+
+    return { ok: true }
+  }
+
   function startGame(): ActionResult {
     if (!canStartGame.value) {
       return {
@@ -425,6 +452,7 @@ export const useGameStore = defineStore('gameStore', () => {
     addPlayer,
     removePlayer,
     updatePlayerCharacter,
+    setPlayerAlive,
     startGame,
     startDawn,
     completeDawn,
