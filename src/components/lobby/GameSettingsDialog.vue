@@ -1,14 +1,29 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 import SalButton from '@/components/sal-ui/SalButton.vue'
 import SalModal from '@/components/sal-ui/SalModal.vue'
 import SalToggleButton from '@/components/sal-ui/SalToggleButton.vue'
 import { useKofiWidget } from '@/composables/game/useKofiWidget'
 import { useLocale } from '@/composables/game/useLocale'
 import { LOCALE_OPTIONS } from '@/locales'
+import type { WitchVoiceError, WitchVoiceStatus } from '@/types/witchVoice'
 
 const open = defineModel<boolean>('open', { default: false })
 const audioEnabled = defineModel<boolean>('audioEnabled', { required: true })
+const witchVoiceEnabled = defineModel<boolean>('witchVoiceEnabled', { default: false })
+
+const props = withDefaults(
+  defineProps<{
+    witchVoiceStatus?: WitchVoiceStatus
+    witchVoiceProgress?: number | null
+    witchVoiceError?: WitchVoiceError | null
+  }>(),
+  {
+    witchVoiceStatus: 'off',
+    witchVoiceProgress: null,
+    witchVoiceError: null
+  }
+)
 
 const emit = defineEmits<{
   'open-guide': []
@@ -17,6 +32,12 @@ const emit = defineEmits<{
 const { locale, messages, setLocale } = useLocale()
 const { isOpening, hasError, openKofiWidget } = useKofiWidget()
 const languageHeadingId = useId()
+const loadingPercent = computed(() =>
+  props.witchVoiceProgress === null ? null : Math.round(props.witchVoiceProgress * 100)
+)
+const witchVoiceErrorMessage = computed(() =>
+  props.witchVoiceError ? messages.value.settings.witchVoiceErrors[props.witchVoiceError] : null
+)
 
 async function handleOpenSupport(): Promise<void> {
   if (await openKofiWidget()) open.value = false
@@ -78,6 +99,47 @@ async function handleOpenSupport(): Promise<void> {
           v-model="audioEnabled"
           :label="messages.settings.soundToggleLabel"
           data-testid="mute-toggle" />
+      </div>
+
+      <div class="game-settings__experiment">
+        <div class="game-settings__sound">
+          <span class="game-settings__sound-label">
+            {{ messages.settings.witchVoiceLabel }}
+          </span>
+
+          <SalToggleButton
+            v-model="witchVoiceEnabled"
+            :label="messages.settings.witchVoiceToggleLabel"
+            data-testid="witch-voice-toggle" />
+        </div>
+
+        <p class="game-settings__hint">
+          {{ messages.settings.witchVoiceHint }}
+        </p>
+
+        <p
+          v-if="witchVoiceEnabled && witchVoiceErrorMessage"
+          class="game-settings__support-error"
+          role="alert"
+          data-testid="witch-voice-settings-error">
+          {{ witchVoiceErrorMessage }}
+        </p>
+
+        <p
+          v-else-if="witchVoiceEnabled && witchVoiceStatus === 'loading'"
+          class="game-settings__status"
+          role="status"
+          data-testid="witch-voice-settings-status">
+          {{ messages.settings.witchVoiceLoading(loadingPercent) }}
+        </p>
+
+        <p
+          v-else-if="witchVoiceEnabled"
+          class="game-settings__status"
+          role="status"
+          data-testid="witch-voice-settings-status">
+          {{ messages.settings.witchVoiceReady }}
+        </p>
       </div>
     </div>
 
@@ -229,6 +291,29 @@ async function handleOpenSupport(): Promise<void> {
   font-family: var(--sal-font-mono);
   font-size: var(--sal-font-size-xs);
   color: var(--sal-danger-text);
+  text-align: left;
+}
+
+.game-settings__experiment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sal-space-2);
+}
+
+.game-settings__hint {
+  margin: 0;
+  font-size: var(--sal-font-size-sm);
+  line-height: 1.45;
+  color: var(--sal-text-secondary);
+  text-align: left;
+}
+
+.game-settings__status {
+  margin: 0;
+  font-family: var(--sal-font-mono);
+  font-size: var(--sal-font-size-xs);
+  line-height: 1.45;
+  color: var(--sal-text-secondary);
   text-align: left;
 }
 </style>

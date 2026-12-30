@@ -53,7 +53,15 @@ const {
 } = useFullscreen()
 
 const muted = ref(isMuted())
-useWitchLaughter(muted)
+const {
+  enabled: witchVoiceEnabled,
+  status: witchVoiceStatus,
+  progress: witchVoiceProgress,
+  error: witchVoiceError,
+  heard: witchVoiceHeard,
+  target: witchVoiceTarget,
+  word: witchVoiceWord
+} = useWitchLaughter(muted)
 const wakeLockActive = ref(false)
 const wakeLockSupported = ref(false)
 
@@ -153,6 +161,60 @@ const audioEnabled = computed({
   set: (enabled: boolean) => {
     if (enabled === !muted.value) return
     muted.value = toggleMute()
+  }
+})
+
+const witchVoicePercent = computed(() =>
+  witchVoiceProgress.value === null ? null : Math.round(witchVoiceProgress.value * 100)
+)
+
+const witchVoiceTone = computed<'neutral' | 'accent' | 'danger' | 'success' | 'warning'>(() => {
+  switch (witchVoiceStatus.value) {
+    case 'listening':
+      return 'success'
+    case 'cooldown':
+      return 'accent'
+    case 'fallback':
+      return 'warning'
+    default:
+      return 'neutral'
+  }
+})
+
+const witchVoiceBadge = computed(() => {
+  switch (witchVoiceStatus.value) {
+    case 'listening':
+      return messages.value.gameMaster.witchVoiceBadgeListening
+    case 'cooldown':
+      return messages.value.gameMaster.witchVoiceBadgeLaughing
+    case 'paused':
+      return messages.value.gameMaster.witchVoiceBadgePaused
+    case 'fallback':
+      return messages.value.gameMaster.witchVoiceBadgeFallback
+    default:
+      return messages.value.gameMaster.witchVoiceBadgePreparing
+  }
+})
+
+const witchVoiceText = computed(() => {
+  const master = messages.value.gameMaster
+  switch (witchVoiceStatus.value) {
+    case 'listening':
+      return master.witchVoiceListening(
+        witchVoiceWord.value,
+        witchVoiceHeard.value,
+        witchVoiceTarget.value
+      )
+    case 'cooldown':
+      return master.witchVoiceLaughing
+    case 'paused':
+      return master.witchVoicePaused
+    case 'fallback':
+      return master.witchVoiceFallback
+    case 'loading':
+      return master.witchVoiceDownloading(witchVoicePercent.value)
+    default:
+      return master.witchVoiceStarting
   }
 })
 
@@ -464,9 +526,30 @@ onScopeDispose(() => {
           </template>
 
           <div class="game-master__day-body">
-            <p class="game-master__hint">
-              {{ messages.gameMaster.dayHint }}
-            </p>
+            <div class="game-master__day-copy">
+              <p class="game-master__hint">
+                {{ messages.gameMaster.dayHint }}
+              </p>
+
+              <div
+                v-if="witchVoiceEnabled"
+                class="game-master__voice-status"
+                role="status"
+                data-testid="witch-voice-status">
+                <SalBadge
+                  size="sm"
+                  :tone="witchVoiceTone"
+                  data-testid="witch-voice-badge">
+                  {{ witchVoiceBadge }}
+                </SalBadge>
+
+                <span
+                  class="game-master__voice-text"
+                  data-testid="witch-voice-text">
+                  {{ witchVoiceText }}
+                </span>
+              </div>
+            </div>
 
             <SalButton
               variant="primary"
@@ -572,6 +655,10 @@ onScopeDispose(() => {
     <GameSettingsDialog
       v-model:open="isSettingsOpen"
       v-model:audio-enabled="audioEnabled"
+      v-model:witch-voice-enabled="witchVoiceEnabled"
+      :witch-voice-status="witchVoiceStatus"
+      :witch-voice-progress="witchVoiceProgress"
+      :witch-voice-error="witchVoiceError"
       @open-guide="openRulesFromSettings" />
 
     <GameRulesModal v-model:open="isRulesOpen" />
@@ -698,10 +785,31 @@ onScopeDispose(() => {
   gap: var(--sal-space-4);
 }
 
+.game-master__day-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sal-space-2);
+}
+
 .game-master__hint {
   margin: 0;
   font-size: var(--sal-font-size-sm);
   color: var(--sal-text-secondary);
   line-height: 1.45;
+}
+
+.game-master__voice-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sal-space-2);
+}
+
+.game-master__voice-text {
+  font-family: var(--sal-font-mono);
+  font-size: var(--sal-font-size-xs);
+  line-height: 1.4;
+  color: var(--sal-text-secondary);
+  text-align: left;
 }
 </style>

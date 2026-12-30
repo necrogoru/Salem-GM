@@ -36,7 +36,22 @@ export const de: LocaleMessages = {
     languageLabel: 'Sprache',
     soundLabel: 'Ton',
     soundToggleLabel: 'Ton umschalten',
-    openGuide: 'Spielanleitung'
+    openGuide: 'Spielanleitung',
+    witchVoiceLabel: 'Hexenlachen-Experiment',
+    witchVoiceToggleLabel: 'Hexenlachen per Sprachauslöser umschalten',
+    witchVoiceHint:
+      'Hört am Tag auf „Hexe“ oder „Hexen“ und lacht nach 3–6 Erwähnungen. Lädt ein Sprachmodell (~32 MB) auf dieses Gerät; Audio verlässt es nie.',
+    witchVoiceLoading: (percent) =>
+      percent === null
+        ? 'Sprachmodell wird geladen…'
+        : `Sprachmodell wird geladen… ${String(percent)} %`,
+    witchVoiceReady: 'Modell bereit. Das Zuhören startet am Tag.',
+    witchVoiceErrors: {
+      unsupported:
+        'Sprachauslöser wird von diesem Browser nicht unterstützt. Der zufällige Lach-Timer bleibt aktiv.',
+      microphone: 'Kein Mikrofonzugriff. Der zufällige Lach-Timer bleibt aktiv.',
+      model: 'Sprachmodell konnte nicht geladen werden. Der zufällige Lach-Timer bleibt aktiv.'
+    }
   },
   support: {
     openKofi: 'Ko-fi unterstützen',
@@ -66,7 +81,22 @@ export const de: LocaleMessages = {
     restartReviewHint: 'Bei der Überprüfung bleiben die Namen erhalten. Ihr könnt die Avatare wechseln.',
     restartDiscardHint: 'Zurück zum Start verwirft die Gruppe.',
     restartReviewAction: 'Ja, Avatare prüfen',
-    restartEmptyAction: 'Nein, zurück zum Start'
+    restartEmptyAction: 'Nein, zurück zum Start',
+    witchVoiceBadgePreparing: 'Vorbereitung',
+    witchVoiceBadgeListening: 'Hört zu',
+    witchVoiceBadgeLaughing: 'Lacht',
+    witchVoiceBadgePaused: 'Pausiert',
+    witchVoiceBadgeFallback: 'Timer',
+    witchVoiceDownloading: (percent) =>
+      percent === null
+        ? 'Sprachmodell wird geladen…'
+        : `Sprachmodell wird geladen… ${String(percent)} % · Timer aktiv`,
+    witchVoiceStarting: 'Mikrofon wird gestartet…',
+    witchVoiceListening: (word, heard, target) =>
+      `„${word}“ gehört: ${String(heard)} von ${String(target)}`,
+    witchVoiceLaughing: 'Das Zuhören geht nach dem Lachen weiter.',
+    witchVoicePaused: 'Ton ist stumm — Zuhören pausiert.',
+    witchVoiceFallback: 'Sprachauslöser nicht verfügbar — Zufalls-Timer aktiv.'
   },
   lobby: {
     registrationTitle: 'Spieler anmelden',

@@ -5,8 +5,15 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import App from '@/App.vue'
 import { initLocale, setLocale } from '@/composables/game/useLocale'
+import { WITCH_LAUGH_COOLDOWN_MS } from '@/composables/game/useWitchLaughter'
 import { MESSAGES, SITE_URL } from '@/locales'
 import { SALEM_CHARACTERS } from '@/data/characters'
+import type { MicrophoneCapture } from '@/services/microphoneService'
+import type {
+  TinyAsrClient,
+  TinyAsrClientHandlers,
+  TinyAsrProgress
+} from '@/services/tinyAsrService'
 import { STORAGE_KEY, createGamePinia, useGameStore } from '@/stores/gameStore'
 
 const audioMocks = vi.hoisted(() => ({
@@ -28,6 +35,26 @@ const wakeLockMocks = vi.hoisted(() => ({
 
 const kofiWidgetMocks = vi.hoisted(() => ({
   openKofiTipWidget: vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+}))
+
+const asrMocks = vi.hoisted(() => ({
+  isSupported: vi.fn<() => boolean>(() => true),
+  createClient: vi.fn<(handlers: TinyAsrClientHandlers) => TinyAsrClient>()
+}))
+
+const micMocks = vi.hoisted(() => ({
+  isSupported: vi.fn<() => boolean>(() => true),
+  start: vi.fn<(onChunk: (samples: Float32Array) => void) => Promise<MicrophoneCapture>>()
+}))
+
+vi.mock('@/services/tinyAsrService', () => ({
+  isTinyAsrSupported: asrMocks.isSupported,
+  createTinyAsrClient: asrMocks.createClient
+}))
+
+vi.mock('@/services/microphoneService', () => ({
+  isMicrophoneSupported: micMocks.isSupported,
+  startMicrophone: micMocks.start
 }))
 
 vi.mock('@/services/audioService', () => ({
@@ -85,6 +112,11 @@ function clickReplay(wrapper: VueWrapper) {
   const button = wrapper.findAll('button').find((item) => item.text() === 'Repetir audio')
   if (!button) throw new Error('Missing replay button')
   return button.trigger('click')
+}
+
+async function flush(): Promise<void> {
+  await vi.advanceTimersByTimeAsync(0)
+  await nextTick()
 }
 
 function queryStatusPopover(): HTMLElement | null {
@@ -177,6 +209,10 @@ describe('App', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     vi.clearAllMocks()
+    asrMocks.isSupported.mockReset().mockReturnValue(true)
+    asrMocks.createClient.mockReset()
+    micMocks.isSupported.mockReset().mockReturnValue(true)
+    micMocks.start.mockReset()
     wakeLockMocks.isWakeLockActive.mockReturnValue(false)
     audioMocks.isMuted.mockReturnValue(false)
     audioMocks.toggleMute.mockImplementation(() => {
@@ -678,6 +714,274 @@ describe('App', () => {
     expect(stopLaugh).toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(600_000)
     expect(audioMocks.playSfx).toHaveBeenCalledTimes(1)
+  })
+
+  it('wires the witch voice experiment from Settings loading through Day trigger and pause', async () => {
+    vi.useFakeTimers()
+    setLocale('en')
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const stopLaugh = vi.fn<() => void>()
+    audioMocks.playSfx.mockReturnValue(stopLaugh)
+    const laughs = () => audioMocks.playSfx.mock.calls.filter(([id]) => id === 'witch-laugh').length
+
+    let handlers: TinyAsrClientHandlers | undefined
+    let onProgress: ((progress: TinyAsrProgress) => void) | undefined
+    let resolvePrepare!: () => void
+    const preparePromise = new Promise<void>((resolve) => {
+      resolvePrepare = resolve
+    })
+    let resolveStart!: () => void
+    const startPromise = new Promise<void>((resolve) => {
+      resolveStart = resolve
+    })
+    const micCapture: MicrophoneCapture = { stop: vi.fn<() => void>() }
+    let resolveMic!: (capture: MicrophoneCapture) => void
+    const micPromise = new Promise<MicrophoneCapture>((resolve) => {
+      resolveMic = resolve
+    })
+    const prepareMock = vi.fn<TinyAsrClient['prepare']>((_locale, progress) => {
+      onProgress = progress
+      return preparePromise
+    })
+    const startMock = vi.fn<TinyAsrClient['start']>(() => startPromise)
+    const stopMock = vi.fn<TinyAsrClient['stop']>().mockResolvedValue(undefined)
+    const disposeMock = vi.fn<() => void>()
+    const client: TinyAsrClient = {
+      prepare: prepareMock,
+      start: startMock,
+      pushAudio: vi.fn<TinyAsrClient['pushAudio']>(),
+      stop: stopMock,
+      dispose: disposeMock
+    }
+    asrMocks.createClient.mockImplementation((clientHandlers) => {
+      handlers = clientHandlers
+      return client
+    })
+    micMocks.start.mockImplementation(() => micPromise)
+
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const store = useGameStore()
+    const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia] } })
+    const openSettings = async () => {
+      await wrapper.get('[data-testid="settings-button"]').trigger('click')
+      await nextTick()
+    }
+    const closeSettings = async () => {
+      await wrapper.get('[aria-label="Close"]').trigger('click')
+      await nextTick()
+    }
+
+    await openSettings()
+    const toggle = () => wrapper.get('[data-testid="witch-voice-toggle"]')
+    expect(toggle().attributes('aria-pressed')).toBe('false')
+    expect(wrapper.find('[data-testid="witch-voice-settings-status"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="witch-voice-settings-error"]').exists()).toBe(false)
+
+    await toggle().trigger('click')
+    await flush()
+    expect(toggle().attributes('aria-pressed')).toBe('true')
+    expect(toggle().attributes('aria-label')).toBe(MESSAGES.en.settings.witchVoiceToggleLabel)
+    expect(asrMocks.createClient).toHaveBeenCalledTimes(1)
+    expect(prepareMock).toHaveBeenCalledWith('en', expect.any(Function))
+    const loading = wrapper.get('[data-testid="witch-voice-settings-status"]')
+    expect(loading.attributes('role')).toBe('status')
+    expect(loading.text()).toBe('Downloading speech model… 0%')
+
+    onProgress?.({ loadedBytes: 42, totalBytes: 100 })
+    await nextTick()
+    expect(wrapper.get('[data-testid="witch-voice-settings-status"]').text()).toBe(
+      'Downloading speech model… 42%'
+    )
+    onProgress?.({ loadedBytes: 42, totalBytes: null })
+    await nextTick()
+    expect(wrapper.get('[data-testid="witch-voice-settings-status"]').text()).toBe(
+      'Downloading speech model…'
+    )
+    onProgress?.({ loadedBytes: 42, totalBytes: 100 })
+    await nextTick()
+
+    resolvePrepare()
+    await flush()
+    expect(wrapper.get('[data-testid="witch-voice-settings-status"]').text()).toBe(
+      MESSAGES.en.settings.witchVoiceReady
+    )
+    expect(startMock).not.toHaveBeenCalled()
+    expect(micMocks.start).not.toHaveBeenCalled()
+
+    await closeSettings()
+    addFourPlayers()
+    store.startGame()
+    store.startDawn()
+    store.completeDawn()
+    await flush()
+
+    const badge = () => wrapper.get('[data-testid="witch-voice-badge"]')
+    const text = () => wrapper.get('[data-testid="witch-voice-text"]')
+    expect(wrapper.get('[data-testid="witch-voice-status"]').attributes('role')).toBe('status')
+    expect(badge().text()).toBe('Preparing')
+    expect(badge().classes()).toContain('sal-badge--neutral')
+    expect(text().text()).toBe('Starting microphone…')
+    expect(startMock).toHaveBeenCalledTimes(1)
+    expect(micMocks.start).not.toHaveBeenCalled()
+
+    resolveStart()
+    await flush()
+    expect(micMocks.start).toHaveBeenCalledTimes(1)
+    expect(badge().text()).toBe('Preparing')
+    expect(text().text()).toBe('Starting microphone…')
+
+    resolveMic(micCapture)
+    await flush()
+    expect(badge().text()).toBe('Listening')
+    expect(badge().classes()).toContain('sal-badge--success')
+    expect(text().text()).toBe('“witch” heard 0 of 3 times')
+
+    handlers?.onWords(['witch'])
+    await nextTick()
+    expect(text().text()).toBe('“witch” heard 1 of 3 times')
+    expect(laughs()).toBe(0)
+
+    handlers?.onWords(['witches', 'WITCH'])
+    await flush()
+    expect(laughs()).toBe(1)
+    expect(stopMock).toHaveBeenCalled()
+    expect(micCapture.stop).toHaveBeenCalled()
+    expect(badge().text()).toBe('Laughing')
+    expect(badge().classes()).toContain('sal-badge--accent')
+    expect(text().text()).toBe('Listening resumes after the laugh.')
+
+    await vi.advanceTimersByTimeAsync(WITCH_LAUGH_COOLDOWN_MS)
+    await flush()
+    expect(startMock).toHaveBeenCalledTimes(2)
+    expect(micMocks.start).toHaveBeenCalledTimes(2)
+    expect(badge().text()).toBe('Listening')
+    expect(text().text()).toBe('“witch” heard 0 of 3 times')
+
+    await openSettings()
+    await wrapper.get('[data-testid="mute-toggle"]').trigger('click')
+    await flush()
+    await closeSettings()
+    expect(badge().text()).toBe('Paused')
+    expect(badge().classes()).toContain('sal-badge--neutral')
+    expect(text().text()).toBe('Audio is muted — voice trigger paused.')
+
+    wrapper.unmount()
+    expect(disposeMock).toHaveBeenCalled()
+  })
+
+  it('shows neutral download progress in the Day card while the speech model loads', async () => {
+    setLocale('en')
+    let onProgress: ((progress: TinyAsrProgress) => void) | undefined
+    const startMock = vi.fn<TinyAsrClient['start']>().mockResolvedValue(undefined)
+    const client: TinyAsrClient = {
+      prepare: vi.fn<TinyAsrClient['prepare']>((_locale, progress) => {
+        onProgress = progress
+        return new Promise<void>(() => undefined)
+      }),
+      start: startMock,
+      pushAudio: vi.fn<TinyAsrClient['pushAudio']>(),
+      stop: vi.fn<TinyAsrClient['stop']>().mockResolvedValue(undefined),
+      dispose: vi.fn<() => void>()
+    }
+    asrMocks.createClient.mockReturnValue(client)
+
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const store = useGameStore()
+    addFourPlayers()
+    store.startGame()
+    store.startDawn()
+    store.completeDawn()
+    const wrapper = mount(App, { global: { plugins: [pinia] } })
+    await nextTick()
+
+    expect(wrapper.find('[data-testid="witch-voice-status"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="settings-button"]').trigger('click')
+    await nextTick()
+    await wrapper.get('[data-testid="witch-voice-toggle"]').trigger('click')
+    await nextTick()
+    onProgress?.({ loadedBytes: 42, totalBytes: 100 })
+    await nextTick()
+    await wrapper.get('[aria-label="Close"]').trigger('click')
+    await nextTick()
+
+    const badge = wrapper.get('[data-testid="witch-voice-badge"]')
+    expect(badge.text()).toBe('Preparing')
+    expect(badge.classes()).toContain('sal-badge--neutral')
+    expect(wrapper.get('[data-testid="witch-voice-text"]').text()).toBe(
+      'Downloading speech model… 42% · timer active'
+    )
+
+    onProgress?.({ loadedBytes: 42, totalBytes: null })
+    await nextTick()
+    expect(wrapper.get('[data-testid="witch-voice-text"]').text()).toBe(
+      'Downloading speech model…'
+    )
+    expect(startMock).not.toHaveBeenCalled()
+    expect(micMocks.start).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('falls back to a warning status and the random timer when the microphone fails', async () => {
+    vi.useFakeTimers()
+    setLocale('en')
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const client: TinyAsrClient = {
+      prepare: vi.fn<TinyAsrClient['prepare']>().mockResolvedValue(undefined),
+      start: vi.fn<TinyAsrClient['start']>().mockResolvedValue(undefined),
+      pushAudio: vi.fn<TinyAsrClient['pushAudio']>(),
+      stop: vi.fn<TinyAsrClient['stop']>().mockResolvedValue(undefined),
+      dispose: vi.fn<() => void>()
+    }
+    asrMocks.createClient.mockReturnValue(client)
+    micMocks.start.mockRejectedValue(new Error('Permission denied'))
+    const laughs = () => audioMocks.playSfx.mock.calls.filter(([id]) => id === 'witch-laugh').length
+
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const store = useGameStore()
+    const wrapper = mount(App, { global: { plugins: [pinia] } })
+
+    await wrapper.get('[data-testid="settings-button"]').trigger('click')
+    await nextTick()
+    await wrapper.get('[data-testid="witch-voice-toggle"]').trigger('click')
+    await flush()
+    await wrapper.get('[aria-label="Close"]').trigger('click')
+    await nextTick()
+
+    addFourPlayers()
+    store.startGame()
+    store.startDawn()
+    store.completeDawn()
+    await flush()
+
+    expect(micMocks.start).toHaveBeenCalledTimes(1)
+    const badge = wrapper.get('[data-testid="witch-voice-badge"]')
+    expect(badge.text()).toBe('Fallback')
+    expect(badge.classes()).toContain('sal-badge--warning')
+    expect(wrapper.get('[data-testid="witch-voice-text"]').text()).toBe(
+      'Voice trigger unavailable — random timer active.'
+    )
+
+    await wrapper.get('[data-testid="settings-button"]').trigger('click')
+    await nextTick()
+    const alert = wrapper.get('[data-testid="witch-voice-settings-error"]')
+    expect(alert.attributes('role')).toBe('alert')
+    expect(alert.text()).toBe(
+      'Microphone access failed. The random laugh timer stays active.'
+    )
+    expect(wrapper.find('[data-testid="witch-voice-settings-status"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Permission denied')
+    await wrapper.get('[aria-label="Close"]').trigger('click')
+    await nextTick()
+
+    await vi.advanceTimersByTimeAsync(119_999)
+    expect(laughs()).toBe(0)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(laughs()).toBe(1)
+    wrapper.unmount()
   })
 
   it('asks about witch affiliation only when the fate changes to death', async () => {

@@ -36,7 +36,24 @@ export const es: LocaleMessages = {
     languageLabel: 'Idioma',
     soundLabel: 'Audio',
     soundToggleLabel: 'Activar o silenciar audio',
-    openGuide: 'Guía del juego'
+    openGuide: 'Guía del juego',
+    witchVoiceLabel: 'Experimento: risa de brujas',
+    witchVoiceToggleLabel: 'Activar experimento de voz de brujas',
+    witchVoiceHint:
+      'Escucha «bruja» o «brujas» durante el día y ríe tras 3–6 menciones. Descarga un modelo de voz de ~32 MB en este dispositivo; el audio no sale de él.',
+    witchVoiceLoading: (percent) =>
+      percent === null
+        ? 'Descargando modelo de voz…'
+        : `Descargando modelo de voz… ${String(percent)} %`,
+    witchVoiceReady: 'Modelo listo. La escucha se activa durante el Día.',
+    witchVoiceErrors: {
+      unsupported:
+        'Este navegador no admite el disparo por voz. El temporizador aleatorio de risa sigue activo.',
+      microphone:
+        'No se pudo acceder al micrófono. El temporizador aleatorio de risa sigue activo.',
+      model:
+        'No se pudo cargar el modelo de voz. El temporizador aleatorio de risa sigue activo.'
+    }
   },
   support: {
     openKofi: 'Apoyar en Ko-fi',
@@ -66,7 +83,22 @@ export const es: LocaleMessages = {
     restartReviewHint: 'Al revisar, conservas los nombres. Puedes cambiar los avatares.',
     restartDiscardHint: 'Volver al inicio descarta el grupo.',
     restartReviewAction: 'Sí, revisar avatares',
-    restartEmptyAction: 'No, volver al inicio'
+    restartEmptyAction: 'No, volver al inicio',
+    witchVoiceBadgePreparing: 'Preparando',
+    witchVoiceBadgeListening: 'Escuchando',
+    witchVoiceBadgeLaughing: 'Riendo',
+    witchVoiceBadgePaused: 'En pausa',
+    witchVoiceBadgeFallback: 'Alternativa',
+    witchVoiceDownloading: (percent) =>
+      percent === null
+        ? 'Descargando modelo de voz…'
+        : `Descargando modelo de voz… ${String(percent)} % · temporizador activo`,
+    witchVoiceStarting: 'Iniciando micrófono…',
+    witchVoiceListening: (word, heard, target) =>
+      `«${word}» escuchado ${String(heard)} de ${String(target)}`,
+    witchVoiceLaughing: 'La escucha continúa tras la risa.',
+    witchVoicePaused: 'Audio silenciado: escucha en pausa.',
+    witchVoiceFallback: 'Disparo por voz no disponible: temporizador aleatorio activo.'
   },
   lobby: {
     registrationTitle: 'Registro de jugadores',
