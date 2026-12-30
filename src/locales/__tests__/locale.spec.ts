@@ -130,6 +130,139 @@ describe('locale dictionaries', () => {
       expect(dict.errors.statusOnlyAfterLobby.trim().length).toBeGreaterThan(0)
     }
   })
+
+  it('provides every witch voice experiment copy key in every locale', () => {
+    const expected = {
+      en: {
+        word: 'witch',
+        settings: {
+          label: 'Witch laugh experiment',
+          toggleLabel: 'Toggle witch voice experiment',
+          hint: 'Listens for “witch” or “witches” during the day and laughs after 3–6 mentions. Downloads a ~32 MB speech model on this device; audio never leaves it.',
+          loadingNull: 'Downloading speech model…',
+          loading42: 'Downloading speech model… 42%',
+          ready: 'Speech model ready. Listening runs during the Day.',
+          errors: {
+            unsupported:
+              'Voice trigger is not supported by this browser. The random laugh timer stays active.',
+            microphone: 'Microphone access failed. The random laugh timer stays active.',
+            model: 'Could not load the speech model. The random laugh timer stays active.'
+          }
+        },
+        gameMaster: {
+          badges: {
+            preparing: 'Preparing',
+            listening: 'Listening',
+            laughing: 'Laughing',
+            paused: 'Paused',
+            fallback: 'Fallback'
+          },
+          downloadingNull: 'Downloading speech model…',
+          downloading42: 'Downloading speech model… 42% · timer active',
+          starting: 'Starting microphone…',
+          listening: '“witch” heard 2 of 4 times',
+          laughing: 'Listening resumes after the laugh.',
+          paused: 'Audio is muted — voice trigger paused.',
+          fallback: 'Voice trigger unavailable — random timer active.'
+        }
+      },
+      es: {
+        word: 'bruja',
+        settings: {
+          label: 'Experimento: risa de brujas',
+          toggleLabel: 'Activar experimento de voz de brujas',
+          hint: 'Escucha «bruja» o «brujas» durante el día y ríe tras 3–6 menciones. Descarga un modelo de voz de ~32 MB en este dispositivo; el audio no sale de él.',
+          loadingNull: 'Descargando modelo de voz…',
+          loading42: 'Descargando modelo de voz… 42 %',
+          ready: 'Modelo listo. La escucha se activa durante el Día.',
+          errors: {
+            unsupported:
+              'Este navegador no admite el disparo por voz. El temporizador aleatorio de risa sigue activo.',
+            microphone:
+              'No se pudo acceder al micrófono. El temporizador aleatorio de risa sigue activo.',
+            model:
+              'No se pudo cargar el modelo de voz. El temporizador aleatorio de risa sigue activo.'
+          }
+        },
+        gameMaster: {
+          badges: {
+            preparing: 'Preparando',
+            listening: 'Escuchando',
+            laughing: 'Riendo',
+            paused: 'En pausa',
+            fallback: 'Alternativa'
+          },
+          downloadingNull: 'Descargando modelo de voz…',
+          downloading42: 'Descargando modelo de voz… 42 % · temporizador activo',
+          starting: 'Iniciando micrófono…',
+          listening: '«bruja» escuchado 2 de 4',
+          laughing: 'La escucha continúa tras la risa.',
+          paused: 'Audio silenciado: escucha en pausa.',
+          fallback: 'Disparo por voz no disponible: temporizador aleatorio activo.'
+        }
+      },
+      de: {
+        word: 'Hexe',
+        settings: {
+          label: 'Hexenlachen-Experiment',
+          toggleLabel: 'Hexenlachen per Sprachauslöser umschalten',
+          hint: 'Hört am Tag auf „Hexe“ oder „Hexen“ und lacht nach 3–6 Erwähnungen. Lädt ein Sprachmodell (~32 MB) auf dieses Gerät; Audio verlässt es nie.',
+          loadingNull: 'Sprachmodell wird geladen…',
+          loading42: 'Sprachmodell wird geladen… 42 %',
+          ready: 'Modell bereit. Das Zuhören startet am Tag.',
+          errors: {
+            unsupported:
+              'Sprachauslöser wird von diesem Browser nicht unterstützt. Der zufällige Lach-Timer bleibt aktiv.',
+            microphone: 'Kein Mikrofonzugriff. Der zufällige Lach-Timer bleibt aktiv.',
+            model:
+              'Sprachmodell konnte nicht geladen werden. Der zufällige Lach-Timer bleibt aktiv.'
+          }
+        },
+        gameMaster: {
+          badges: {
+            preparing: 'Vorbereitung',
+            listening: 'Hört zu',
+            laughing: 'Lacht',
+            paused: 'Pausiert',
+            fallback: 'Timer'
+          },
+          downloadingNull: 'Sprachmodell wird geladen…',
+          downloading42: 'Sprachmodell wird geladen… 42 % · Timer aktiv',
+          starting: 'Mikrofon wird gestartet…',
+          listening: '„Hexe“ gehört: 2 von 4',
+          laughing: 'Das Zuhören geht nach dem Lachen weiter.',
+          paused: 'Ton ist stumm — Zuhören pausiert.',
+          fallback: 'Sprachauslöser nicht verfügbar — Zufalls-Timer aktiv.'
+        }
+      }
+    } as const
+
+    for (const locale of SUPPORTED_LOCALES) {
+      const copy = expected[locale]
+      const { settings, gameMaster } = MESSAGES[locale]
+
+      expect(settings.witchVoiceLabel).toBe(copy.settings.label)
+      expect(settings.witchVoiceToggleLabel).toBe(copy.settings.toggleLabel)
+      expect(settings.witchVoiceHint).toBe(copy.settings.hint)
+      expect(settings.witchVoiceLoading(null)).toBe(copy.settings.loadingNull)
+      expect(settings.witchVoiceLoading(42)).toBe(copy.settings.loading42)
+      expect(settings.witchVoiceReady).toBe(copy.settings.ready)
+      expect(settings.witchVoiceErrors).toEqual(copy.settings.errors)
+
+      expect(gameMaster.witchVoiceBadgePreparing).toBe(copy.gameMaster.badges.preparing)
+      expect(gameMaster.witchVoiceBadgeListening).toBe(copy.gameMaster.badges.listening)
+      expect(gameMaster.witchVoiceBadgeLaughing).toBe(copy.gameMaster.badges.laughing)
+      expect(gameMaster.witchVoiceBadgePaused).toBe(copy.gameMaster.badges.paused)
+      expect(gameMaster.witchVoiceBadgeFallback).toBe(copy.gameMaster.badges.fallback)
+      expect(gameMaster.witchVoiceDownloading(null)).toBe(copy.gameMaster.downloadingNull)
+      expect(gameMaster.witchVoiceDownloading(42)).toBe(copy.gameMaster.downloading42)
+      expect(gameMaster.witchVoiceStarting).toBe(copy.gameMaster.starting)
+      expect(gameMaster.witchVoiceListening(copy.word, 2, 4)).toBe(copy.gameMaster.listening)
+      expect(gameMaster.witchVoiceLaughing).toBe(copy.gameMaster.laughing)
+      expect(gameMaster.witchVoicePaused).toBe(copy.gameMaster.paused)
+      expect(gameMaster.witchVoiceFallback).toBe(copy.gameMaster.fallback)
+    }
+  })
 })
 
 describe('locale resolution and persistence', () => {

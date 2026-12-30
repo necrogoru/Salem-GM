@@ -1,4 +1,5 @@
 import type { GameErrorKey } from '@/types/game'
+import type { WitchVoiceError } from '@/types/witchVoice'
 
 export type SupportedLocale = 'en' | 'de' | 'es'
 
@@ -39,6 +40,12 @@ export interface LocaleMessages {
     soundLabel: string
     soundToggleLabel: string
     openGuide: string
+    witchVoiceLabel: string
+    witchVoiceToggleLabel: string
+    witchVoiceHint: string
+    witchVoiceLoading: (percent: number | null) => string
+    witchVoiceReady: string
+    witchVoiceErrors: Record<WitchVoiceError, string>
   }
   support: {
     openKofi: string
@@ -69,6 +76,17 @@ export interface LocaleMessages {
     restartDiscardHint: string
     restartReviewAction: string
     restartEmptyAction: string
+    witchVoiceBadgePreparing: string
+    witchVoiceBadgeListening: string
+    witchVoiceBadgeLaughing: string
+    witchVoiceBadgePaused: string
+    witchVoiceBadgeFallback: string
+    witchVoiceDownloading: (percent: number | null) => string
+    witchVoiceStarting: string
+    witchVoiceListening: (word: string, heard: number, target: number) => string
+    witchVoiceLaughing: string
+    witchVoicePaused: string
+    witchVoiceFallback: string
   }
   lobby: {
     registrationTitle: string

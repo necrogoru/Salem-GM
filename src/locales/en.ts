@@ -36,7 +36,22 @@ export const en: LocaleMessages = {
     languageLabel: 'Language',
     soundLabel: 'Audio',
     soundToggleLabel: 'Toggle audio',
-    openGuide: 'Game guide'
+    openGuide: 'Game guide',
+    witchVoiceLabel: 'Witch laugh experiment',
+    witchVoiceToggleLabel: 'Toggle witch voice experiment',
+    witchVoiceHint:
+      'Listens for “witch” or “witches” during the day and laughs after 3–6 mentions. Downloads a ~32 MB speech model on this device; audio never leaves it.',
+    witchVoiceLoading: (percent) =>
+      percent === null
+        ? 'Downloading speech model…'
+        : `Downloading speech model… ${String(percent)}%`,
+    witchVoiceReady: 'Speech model ready. Listening runs during the Day.',
+    witchVoiceErrors: {
+      unsupported:
+        'Voice trigger is not supported by this browser. The random laugh timer stays active.',
+      microphone: 'Microphone access failed. The random laugh timer stays active.',
+      model: 'Could not load the speech model. The random laugh timer stays active.'
+    }
   },
   support: {
     openKofi: 'Support on Ko-fi',
@@ -66,7 +81,22 @@ export const en: LocaleMessages = {
     restartReviewHint: 'When reviewing, you keep the names. You can change avatars.',
     restartDiscardHint: 'Returning to the start discards the group.',
     restartReviewAction: 'Yes, review avatars',
-    restartEmptyAction: 'No, back to start'
+    restartEmptyAction: 'No, back to start',
+    witchVoiceBadgePreparing: 'Preparing',
+    witchVoiceBadgeListening: 'Listening',
+    witchVoiceBadgeLaughing: 'Laughing',
+    witchVoiceBadgePaused: 'Paused',
+    witchVoiceBadgeFallback: 'Fallback',
+    witchVoiceDownloading: (percent) =>
+      percent === null
+        ? 'Downloading speech model…'
+        : `Downloading speech model… ${String(percent)}% · timer active`,
+    witchVoiceStarting: 'Starting microphone…',
+    witchVoiceListening: (word, heard, target) =>
+      `“${word}” heard ${String(heard)} of ${String(target)} times`,
+    witchVoiceLaughing: 'Listening resumes after the laugh.',
+    witchVoicePaused: 'Audio is muted — voice trigger paused.',
+    witchVoiceFallback: 'Voice trigger unavailable — random timer active.'
   },
   lobby: {
     registrationTitle: 'Player registration',
