@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 import App from '@/App.vue'
 import { initLocale, setLocale } from '@/composables/game/useLocale'
 import { MESSAGES, SITE_URL } from '@/locales'
@@ -30,6 +30,16 @@ const kofiWidgetMocks = vi.hoisted(() => ({
   openKofiTipWidget: vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
 }))
 
+const pwaUpdateMocks = vi.hoisted(() => ({
+  usePwaUpdate: vi.fn<
+    (canRefresh: () => boolean) => {
+      updateAvailable: { value: boolean }
+      isApplying: { value: boolean }
+      applyUpdate: () => void
+    }
+  >()
+}))
+
 vi.mock('@/services/audioService', () => ({
   playCue: audioMocks.playCue,
   stopNarration: audioMocks.stopNarration,
@@ -50,6 +60,32 @@ vi.mock('@/services/wakeLockService', () => ({
 vi.mock('@/services/kofiWidgetService', () => ({
   openKofiTipWidget: kofiWidgetMocks.openKofiTipWidget
 }))
+
+vi.mock('@/composables/game/usePwaUpdate', () => ({
+  usePwaUpdate: pwaUpdateMocks.usePwaUpdate
+}))
+
+function stubPwaUpdate(
+  options: { updateAvailable?: boolean; isApplying?: boolean } = {}
+) {
+  const updateAvailable = ref(options.updateAvailable ?? false)
+  const isApplying = ref(options.isApplying ?? false)
+  const applyUpdate = vi.fn<() => void>()
+  let canRefresh: (() => boolean) | undefined
+  pwaUpdateMocks.usePwaUpdate.mockImplementation((predicate) => {
+    canRefresh = predicate
+    return { updateAvailable, isApplying, applyUpdate }
+  })
+  return {
+    updateAvailable,
+    isApplying,
+    applyUpdate,
+    canRefresh: () => {
+      if (!canRefresh) throw new Error('Missing refresh predicate')
+      return canRefresh()
+    }
+  }
+}
 
 async function registerPlayer(
   wrapper: VueWrapper,
@@ -177,6 +213,7 @@ describe('App', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     vi.clearAllMocks()
+    stubPwaUpdate()
     wakeLockMocks.isWakeLockActive.mockReturnValue(false)
     audioMocks.isMuted.mockReturnValue(false)
     audioMocks.toggleMute.mockImplementation(() => {
@@ -1636,6 +1673,122 @@ describe('App', () => {
     expect(
       wrapper.get(`[data-testid="night-target-option-${player.id}"]`).attributes('aria-pressed')
     ).toBe('true')
+    wrapper.unmount()
+  })
+
+  it('offers the localized refresh action in safe phases and wires the explicit click', async () => {
+    vi.useFakeTimers()
+    const pwa = stubPwaUpdate({ updateAvailable: true })
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const store = useGameStore()
+    const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia] } })
+    await nextTick()
+
+    const action = () => wrapper.get<HTMLButtonElement>('[data-testid="refresh-update"]')
+    expect(action().element.tagName).toBe('BUTTON')
+    expect(action().text()).toBe('Nueva versión · Actualizar')
+    expect(action().attributes('aria-label')).toBeUndefined()
+    expect(action().classes()).toContain('sal-button--secondary')
+    expect(action().classes()).toContain('sal-button--md')
+    expect(action().attributes('disabled')).toBeUndefined()
+    expect(pwa.canRefresh()).toBe(true)
+
+    action().element.focus()
+    expect(document.activeElement).toBe(action().element)
+
+    setLocale('en')
+    await nextTick()
+    expect(action().text()).toBe('New version · Refresh')
+    setLocale('de')
+    await nextTick()
+    expect(action().text()).toBe('Neue Version · Aktualisieren')
+    setLocale('es')
+    await nextTick()
+    expect(action().text()).toBe('Nueva versión · Actualizar')
+
+    await action().trigger('click')
+    expect(pwa.applyUpdate).toHaveBeenCalledTimes(1)
+
+    action().element.focus()
+    pwa.isApplying.value = true
+    await nextTick()
+    expect(action().attributes('aria-disabled')).toBe('true')
+    expect(action().attributes('disabled')).toBeUndefined()
+    expect(document.activeElement).toBe(action().element)
+    pwa.isApplying.value = false
+    await nextTick()
+    expect(action().attributes('aria-disabled')).toBeUndefined()
+    expect(document.activeElement).toBe(action().element)
+
+    addFourPlayers()
+    store.startGame()
+    await nextTick()
+    expect(pwa.canRefresh()).toBe(false)
+    expect(wrapper.find('[data-testid="refresh-update"]').exists()).toBe(false)
+
+    store.startDawn()
+    store.completeDawn()
+    await nextTick()
+    expect(pwa.canRefresh()).toBe(false)
+    expect(wrapper.find('[data-testid="refresh-update"]').exists()).toBe(false)
+
+    store.startNight()
+    const target = store.players[0]
+    if (!target) throw new Error('Missing player')
+    store.selectNightTarget(target.id)
+    store.advanceNightStep()
+    await nextTick()
+    expect(store.phase).toBe('night-constable')
+    expect(pwa.canRefresh()).toBe(false)
+    expect(wrapper.find('[data-testid="refresh-update"]').exists()).toBe(false)
+
+    store.advanceNightStep()
+    store.advanceNightStep()
+    await nextTick()
+    expect(store.phase).toBe('reveal')
+    expect(pwa.canRefresh()).toBe(false)
+    expect(wrapper.find('[data-testid="refresh-update"]').exists()).toBe(false)
+
+    store.setNightTargetFate('saved')
+    store.proceedToDay()
+    store.declareVictory('victory-villagers')
+    await nextTick()
+    expect(pwa.canRefresh()).toBe(true)
+    expect(action().text()).toBe('Nueva versión · Actualizar')
+    await action().trigger('click')
+    expect(pwa.applyUpdate).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+
+  it('keeps a newly available update hidden during play until a safe phase', async () => {
+    vi.useFakeTimers()
+    const pwa = stubPwaUpdate()
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const store = useGameStore()
+    const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia] } })
+    await nextTick()
+    expect(wrapper.find('[data-testid="refresh-update"]').exists()).toBe(false)
+
+    addFourPlayers()
+    store.startGame()
+    store.startDawn()
+    store.completeDawn()
+    await nextTick()
+    expect(store.phase).toBe('day')
+
+    pwa.updateAvailable.value = true
+    await nextTick()
+    expect(pwa.canRefresh()).toBe(false)
+    expect(wrapper.find('[data-testid="refresh-update"]').exists()).toBe(false)
+    expect(pwa.applyUpdate).not.toHaveBeenCalled()
+
+    store.declareVictory('victory-witches')
+    await nextTick()
+    expect(pwa.canRefresh()).toBe(true)
+    expect(wrapper.find('[data-testid="refresh-update"]').exists()).toBe(true)
+    expect(pwa.applyUpdate).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 })

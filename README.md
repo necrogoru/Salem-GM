@@ -19,6 +19,13 @@ A mobile-first, gamified **Game Master** web application for running tabletop **
 - **Screen Wake Lock:** Keeps the phone screen awake during active gameplay so the table never loses the flow.
 - **In-Game Rules Guide:** Quick-access info modal summarizing the [official Salem 1692 rules](docs/salem-1692-rules.md).
 - **Sal UI (`src/components/sal-ui/`):** Reusable design system primitives built with Vue 3 `<script setup lang="ts">` and `defineModel`.
+- **Installable & Offline:** The production build ships a web app manifest and a service worker that precaches all three localized pages, bundled assets, icons and audio. Open the built site online once, then use the browser's install action to add Salem to your home screen. After the first successful setup, the app launches and plays fully offline, including narration and music.
+
+## Install & Offline Use
+
+Install from the browser UI (for example **Install app** in Chrome or **Add to Home Screen** in Safari) while the production site is open online. The service worker registers only in production builds and downloads the complete release before becoming ready; a failed or incomplete download leaves the previously installed release usable offline.
+
+When a new release is ready, Salem offers a **New version · Refresh** action at a safe point instead of reloading during a game. To try the production build locally, run `bun run build` and serve `dist/` over `localhost` or HTTPS.
 
 ## Commands
 

@@ -29,7 +29,8 @@ export const de: LocaleMessages = {
     wakeStandard: 'Standardbildschirm',
     wakeStandby: 'Bereitschaft',
     enterFullscreen: 'Vollbild',
-    exitFullscreen: 'Vollbild beenden'
+    exitFullscreen: 'Vollbild beenden',
+    refreshUpdate: 'Neue Version · Aktualisieren'
   },
   settings: {
     title: 'Einstellungen',
