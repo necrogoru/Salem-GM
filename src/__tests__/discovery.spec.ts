@@ -18,7 +18,15 @@ const PAGE_FILES: { [L in SupportedLocale]: string } = {
 
 const HREFLANG_ORDER = ['en', 'es', 'de'] as const
 const SHARE_URL = `${SITE_URL}/og-image.png`
+const MANIFEST_HREF = '/manifest.webmanifest'
+const APPLE_TOUCH_ICON_HREF = '/icons/apple-touch-icon.png'
 const parser = new DOMParser()
+
+function pngSize(file: string): { width: number; height: number } {
+  const image = readFileSync(file)
+  expect(Array.from(image.subarray(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
+  return { width: image.readUInt32BE(16), height: image.readUInt32BE(20) }
+}
 
 function parsePage(file: string): Document {
   return parser.parseFromString(readFileSync(file, 'utf8'), 'text/html')
@@ -118,6 +126,17 @@ describe.each(SUPPORTED_LOCALES)('localized discovery page: %s', (locale) => {
     expect(meta(page, 'name', 'twitter:image:alt')).toBe(app.name)
   })
 
+  it('links the install manifest and Apple touch icon', () => {
+    const manifests = page.head.querySelectorAll('link[rel="manifest"]')
+    expect(manifests).toHaveLength(1)
+    expect(manifests[0]?.getAttribute('href')).toBe(MANIFEST_HREF)
+
+    const touchIcons = page.head.querySelectorAll('link[rel="apple-touch-icon"]')
+    expect(touchIcons).toHaveLength(1)
+    expect(touchIcons[0]?.getAttribute('href')).toBe(APPLE_TOUCH_ICON_HREF)
+    expect(touchIcons[0]?.getAttribute('sizes')).toBe('180x180')
+  })
+
   it('describes the localized WebApplication in one JSON-LD script', () => {
     const scripts = page.head.querySelectorAll('script[type="application/ld+json"]')
     expect(scripts).toHaveLength(1)
@@ -200,9 +219,47 @@ describe('search discovery', () => {
   })
 
   it('ships a 1200x630 PNG share image', () => {
-    const image = readFileSync('public/og-image.png')
-    expect(Array.from(image.subarray(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
-    expect(image.readUInt32BE(16)).toBe(1200)
-    expect(image.readUInt32BE(20)).toBe(630)
+    expect(pngSize('public/og-image.png')).toEqual({ width: 1200, height: 630 })
+  })
+})
+
+describe('installable app assets', () => {
+  const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')) as {
+    id: string
+    scope: string
+    start_url: string
+    display: string
+    theme_color: string
+    background_color: string
+    icons: { src: string; sizes: string; type: string; purpose?: string }[]
+  }
+
+  it('describes one stable root-scoped standalone app identity', () => {
+    expect(manifest.id).toBe('/')
+    expect(manifest.scope).toBe('/')
+    expect(manifest.start_url).toBe('/')
+    expect(manifest.display).toBe('standalone')
+    expect(manifest.theme_color).toBe('#12100e')
+    expect(manifest.background_color).toBe('#12100e')
+  })
+
+  it('ships PNG icons for install and Apple touch', () => {
+    const expectedIcons = [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      {
+        src: '/icons/icon-512-maskable.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable'
+      }
+    ]
+    expect(manifest.icons).toEqual(expectedIcons)
+
+    for (const icon of expectedIcons) {
+      const [width, height] = icon.sizes.split('x').map(Number)
+      expect(pngSize(`public${icon.src}`)).toEqual({ width, height })
+    }
+    expect(pngSize(`public${APPLE_TOUCH_ICON_HREF}`)).toEqual({ width: 180, height: 180 })
   })
 })

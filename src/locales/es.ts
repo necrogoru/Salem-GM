@@ -29,7 +29,8 @@ export const es: LocaleMessages = {
     wakeStandard: 'Pantalla estándar',
     wakeStandby: 'En espera',
     enterFullscreen: 'Pantalla completa',
-    exitFullscreen: 'Salir de pantalla completa'
+    exitFullscreen: 'Salir de pantalla completa',
+    refreshUpdate: 'Nueva versión · Actualizar'
   },
   settings: {
     title: 'Ajustes',

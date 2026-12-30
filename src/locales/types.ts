@@ -32,6 +32,7 @@ export interface LocaleMessages {
     wakeStandby: string
     enterFullscreen: string
     exitFullscreen: string
+    refreshUpdate: string
   }
   settings: {
     title: string
